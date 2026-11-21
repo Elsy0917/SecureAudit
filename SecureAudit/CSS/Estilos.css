@@ -1,0 +1,135 @@
+/* =========================================================
+   ESTILOS MÓDULOS SECUNDARIOS - SECUREAUDIT (HTML/estilos.css)
+   ========================================================= */
+
+.kpi-card {
+  background-color: #111827;
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  border-radius: 0.75rem;
+  border-left: 4px solid #3b82f6;
+}
+
+/* --- Roles y Permisos (RBAC) --- */
+.role-item {
+  background-color: #111827;
+  color: #f8fafc;
+  border-color: rgba(148, 163, 184, 0.14);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border-left: 4px solid transparent;
+}
+
+.role-item:hover {
+  background-color: rgba(255, 255, 255, 0.04);
+}
+
+.role-item.active {
+  background-color: rgba(59, 130, 246, 0.14);
+  border-left-color: #3b82f6;
+  color: #ffffff;
+}
+
+.module-card {
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  border-radius: 0.6rem;
+  overflow: hidden;
+  background-color: #111827;
+}
+
+.module-header {
+  background-color: #0f172a;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+  font-weight: 600;
+  color: #e2e8f0;
+}
+
+.form-switch .form-check-input {
+  width: 2.6em;
+  height: 1.3em;
+  cursor: pointer;
+}
+
+.badge-code {
+  font-family: 'Consolas', monospace;
+  font-size: 0.78rem;
+  background-color: #1e293b;
+  color: #93c5fd;
+  border: 1px solid rgba(147, 197, 253, 0.25);
+  padding: 0.2rem 0.45rem;
+  border-radius: 0.25rem;
+}
+
+/* --- Tablas de Bitácora y Reportes --- */
+.table-audit th,
+.table-reports th {
+  background-color: rgba(15, 23, 42, 0.75);
+  color: #94a3b8;
+  font-weight: 600;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+.table-audit td,
+.table-reports td {
+  vertical-align: middle;
+  font-size: 0.88rem;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+.ip-badge {
+  font-family: 'Consolas', monospace;
+  background-color: #0f172a;
+  color: #cbd5e1;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  padding: 0.2rem 0.5rem;
+  border-radius: 0.3rem;
+  font-size: 0.82rem;
+}
+
+.badge-action,
+.badge-type {
+  font-family: 'Consolas', monospace;
+  font-size: 0.78rem;
+  padding: 0.35em 0.65em;
+}
+
+/* --- Alertas de Seguridad --- */
+.alert-card {
+  background-color: #111827;
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  border-left-width: 5px;
+  border-radius: 0.6rem;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.alert-card:hover {
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+
+.sev-alta {
+  border-left-color: #ef4444 !important;
+}
+
+.sev-media {
+  border-left-color: #f59e0b !important;
+}
+
+.sev-baja {
+  border-left-color: #3b82f6 !important;
+}
+
+.alert-resuelta {
+  opacity: 0.7;
+}
+
+@media print {
+  .no-print, #sidebar {
+    display: none !important;
+  }
+  body {
+    background-color: #fff !important;
+    color: #000 !important;
+  }
+}

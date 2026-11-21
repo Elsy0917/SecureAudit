@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="es" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SecureAudit - Gestión de Usuarios</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="CSS/usuario.css">
+</head>
+<body>
+
+    <div id="app-wrapper">
+        <!-- Sidebar Navigation Unificado -->
+        <aside id="sidebar">
+            <div class="p-3 d-flex align-items-center border-bottom border-dark">
+                <i class="bi bi-shield-lock-fill text-primary fs-3 me-2"></i>
+                <span class="fs-5 fw-bold text-white tracking-wide">SecureAudit</span>
+                <button class="btn text-secondary d-lg-none ms-auto" onclick="toggleSidebar()"><i class="bi bi-x-lg"></i></button>
+            </div>
+
+            <div class="p-3 border-bottom border-dark bg-black bg-opacity-20">
+                <div class="d-flex align-items-center">
+                    <div class="rounded-circle bg-primary text-white fw-bold d-flex align-items-center justify-content-center me-2" id="user-avatar" style="width: 38px; height: 38px; font-size: 0.9rem;">
+                        AD
+                    </div>
+                    <div class="overflow-hidden">
+                        <div class="fw-semibold text-white text-truncate small" id="user-display-name">Administrador SOC</div>
+                        <div class="text-muted extra-small text-truncate" id="user-display-role" style="font-size: 0.75rem;">Rol: Administrador</div>
+                    </div>
+                </div>
+            </div>
+
+            <nav class="mt-3 flex-grow-1">
+                <a class="sidebar-link" href="dashboard.html">
+                    <i class="bi bi-grid-1x2-fill"></i> Dashboard SOC
+                </a>
+                <a class="sidebar-link active" href="usuario.html">
+                    <i class="bi bi-people-fill"></i> Gestión de Usuarios
+                </a>
+                <a class="sidebar-link" href="roles_Permisos.html">
+                    <i class="bi bi-person-badge-fill"></i> Roles y Permisos
+                </a>
+                <a class="sidebar-link" href="bitácora_Auditoría.html">
+                    <i class="bi bi-journal-text"></i> Bitácora de Auditoría
+                </a>
+                <a class="sidebar-link" href="alertas_Seguridad.html">
+                    <i class="bi bi-shield-exclamation"></i> Alertas de Seguridad
+                    <span class="badge bg-danger rounded-pill ms-auto" id="sidebar-alert-count">0</span>
+                </a>
+                <a class="sidebar-link" href="reportes_auditoria.html">
+                    <i class="bi bi-file-earmark-bar-graph-fill"></i> Reportes
+                </a>
+            </nav>
+
+            <div class="p-3 border-top border-dark">
+                <button onclick="handleLogout('index.html')" class="btn btn-outline-danger w-100 btn-sm">
+                    <i class="bi bi-box-arrow-right me-2"></i>Cerrar Sesión
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content Panel -->
+        <main id="main-content">
+            <header class="navbar navbar-top px-3 px-lg-4 d-flex align-items-center justify-content-between">
+                <div class="d-flex align-items-center">
+                    <button class="btn btn-link text-secondary p-0 me-3 d-lg-none" onclick="toggleSidebar()">
+                        <i class="bi bi-list fs-3"></i>
+                    </button>
+                    <h5 class="m-0 text-white fw-semibold" id="page-title">Gestión de Usuarios</h5>
+                </div>
+
+                <div class="d-flex align-items-center gap-3">
+                    <div class="d-none d-md-flex align-items-center bg-dark rounded px-2 py-1 border border-secondary border-opacity-25">
+                        <span class="text-muted extra-small me-2" style="font-size: 0.75rem;">CAMBIAR ROL DEMO:</span>
+                        <select class="form-select form-select-sm bg-dark text-light border-0 py-0" style="width: auto; font-size: 0.8rem;" id="role-switcher" onchange="switchRoleDemo(this.value)">
+                            <option value="Administrador">Administrador</option>
+                            <option value="Auditor">Auditor</option>
+                            <option value="Usuario Regular">Usuario Regular</option>
+                        </select>
+                    </div>
+
+                    <div class="dropdown">
+                        <button class="btn btn-outline-secondary btn-sm position-relative dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                            <i class="bi bi-bell-fill"></i>
+                            <span class="position-absolute top-0 start-100 translate-middle p-1 bg-danger border border-light rounded-circle" id="notif-badge"></span>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark p-2" style="width: 300px; font-size: 0.85rem;" id="notif-dropdown">
+                        </ul>
+                    </div>
+                </div>
+            </header>
+
+            <div class="p-3 p-lg-4 flex-grow-1 overflow-auto">
+                <div class="card-custom p-3 mb-4">
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                        <h6 class="fw-bold text-white m-0"><i class="bi bi-person-gear text-primary me-2"></i>Gestión de Usuarios y Roles</h6>
+                        <button class="btn btn-primary btn-sm" onclick="openUserModal()" id="btn-add-user">
+                            <i class="bi bi-person-plus-fill me-1"></i>Nuevo Usuario
+                        </button>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-12 col-md-5">
+                            <input type="text" id="filter-user-search" class="form-control form-control-sm bg-dark text-light border-secondary border-opacity-25" placeholder="Buscar por nombre o correo..." oninput="renderUsersTable()">
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <select id="filter-user-role" class="form-select form-select-sm bg-dark text-light border-secondary border-opacity-25" onchange="renderUsersTable()">
+                                <option value="">Todos los Roles</option>
+                                <option value="Administrador">Administrador</option>
+                                <option value="Auditor">Auditor</option>
+                                <option value="Usuario Regular">Usuario Regular</option>
+                            </select>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <select id="filter-user-status" class="form-select form-select-sm bg-dark text-light border-secondary border-opacity-25" onchange="renderUsersTable()">
+                                <option value="">Todos los Estados</option>
+                                <option value="Activo">Activo</option>
+                                <option value="Inactivo">Inactivo</option>
+                                <option value="Bloqueado">Bloqueado</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table table-custom align-middle">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Nombre</th>
+                                    <th>Email</th>
+                                    <th>Rol Asignado</th>
+                                    <th>Estado</th>
+                                    <th>Último Acceso</th>
+                                    <th class="text-end">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="table-users-body">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal Crear/Editar Usuario -->
+    <div class="modal fade" id="userModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content bg-dark text-light border-secondary">
+                <div class="modal-header border-secondary">
+                    <h5 class="modal-title fw-bold" id="userModalTitle">Crear Nuevo Usuario</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form id="user-form" onsubmit="saveUser(event)">
+                    <div class="modal-body">
+                        <input type="hidden" id="user-id">
+                        <div class="mb-3">
+                            <label class="form-label small text-secondary">Nombre Completo</label>
+                            <input type="text" id="user-name" class="form-control bg-dark text-light border-secondary" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small text-secondary">Correo Electrónico</label>
+                            <input type="email" id="user-email" class="form-control bg-dark text-light border-secondary" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small text-secondary">Contraseña</label>
+                            <input type="password" id="user-password" class="form-control bg-dark text-light border-secondary" placeholder="Dejar en blanco para mantener actual">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small text-secondary">Rol asignado</label>
+                            <select id="user-role" class="form-select bg-dark text-light border-secondary">
+                                <option value="Administrador">Administrador</option>
+                                <option value="Auditor">Auditor</option>
+                                <option value="Usuario Regular">Usuario Regular</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small text-secondary">Estado</label>
+                            <select id="user-status" class="form-select bg-dark text-light border-secondary">
+                                <option value="Activo">Activo</option>
+                                <option value="Inactivo">Inactivo</option>
+                                <option value="Bloqueado">Bloqueado</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-secondary">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-primary">Guardar Cambios</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="JS/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,82 @@
+:root {
+    --bg-main: #0b0f19;
+    --bg-card: #111827;
+    --bg-input: #0f172a;
+    --border-subtle: rgba(148, 163, 184, 0.16);
+    --text-main: #f8fafc;
+    --text-muted: #94a3b8;
+    --accent-primary: #3b82f6;
+    --accent-primary-hover: #2563eb;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: 'Inter', sans-serif;
+    background-color: var(--bg-main);
+    color: var(--text-main);
+}
+
+.login-bg {
+    min-height: 100vh;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+    background:
+        radial-gradient(circle at 80% 15%, rgba(59, 130, 246, 0.14), transparent 45%),
+        radial-gradient(circle at 20% 85%, rgba(99, 102, 241, 0.1), transparent 45%),
+        var(--bg-main);
+}
+
+.login-card {
+    width: 100%;
+    max-width: 460px;
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 16px;
+    box-shadow: 0 24px 50px rgba(0, 0, 0, 0.45);
+}
+
+.login-card .form-control,
+.login-card .form-select {
+    background-color: var(--bg-input);
+    border-color: var(--border-subtle);
+    color: var(--text-main);
+    font-size: 0.92rem;
+}
+
+.login-card .form-control:focus,
+.login-card .form-select:focus {
+    background-color: var(--bg-input);
+    border-color: var(--accent-primary);
+    color: var(--text-main);
+    box-shadow: 0 0 0 0.2rem rgba(59, 130, 246, 0.2);
+}
+
+.login-card .input-group-text {
+    background-color: var(--bg-input);
+    border-color: var(--border-subtle);
+    color: var(--text-muted);
+}
+
+.login-card .btn-primary {
+    background-color: var(--accent-primary);
+    border-color: var(--accent-primary);
+    border-radius: 10px;
+    transition: background-color 0.2s ease, transform 0.15s ease;
+}
+
+.login-card .btn-primary:hover {
+    background-color: var(--accent-primary-hover);
+    border-color: var(--accent-primary-hover);
+    transform: translateY(-1px);
+}
+
+.login-card .alert {
+    border-radius: 10px;
+}
