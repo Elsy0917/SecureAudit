@@ -1,0 +1,162 @@
+<div class="container-fluid px-0 pb-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+      <div>
+        <p class="text-muted mb-0 small">Registro cronológico automatizado de accesos y operaciones críticas del sistema.</p>
+      </div>
+      <div class="d-flex gap-2">
+        <button class="btn btn-outline-secondary" id="btnLimpiarFiltros">
+          <i class="bi bi-arrow-counterclockwise me-1"></i> Limpiar Filtros
+        </button>
+        <button class="btn btn-success" id="btnExportarCSV">
+          <i class="bi bi-file-earmark-spreadsheet me-1"></i> Exportar CSV
+        </button>
+      </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-md-3">
+        <div class="card card-custom kpi-card shadow-sm p-3" style="border-left-color: #2563eb;">
+          <span class="text-muted small fw-semibold">Eventos Mostrados</span>
+          <h4 class="mb-0 fw-bold text-body mt-1" id="kpiTotal">0</h4>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="card card-custom kpi-card shadow-sm p-3" style="border-left-color: #16a34a;">
+          <span class="text-muted small fw-semibold">Inicios de Sesión (LOGIN)</span>
+          <h4 class="mb-0 fw-bold text-success mt-1" id="kpiLogin">0</h4>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="card card-custom kpi-card shadow-sm p-3" style="border-left-color: #d97706;">
+          <span class="text-muted small fw-semibold">Modificaciones (UPDATE)</span>
+          <h4 class="mb-0 fw-bold text-warning mt-1" id="kpiUpdate">0</h4>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="card card-custom kpi-card shadow-sm p-3" style="border-left-color: #dc2626;">
+          <span class="text-muted small fw-semibold">Eliminaciones (DELETE)</span>
+          <h4 class="mb-0 fw-bold text-danger mt-1" id="kpiDelete">0</h4>
+        </div>
+      </div>
+    </div>
+
+    <div class="card card-custom shadow-sm border-0 mb-4">
+      <div class="card-header bg-body-tertiary py-3">
+        <span class="fw-bold text-body"><i class="bi bi-funnel-fill me-2 text-primary"></i>Filtros de Consulta</span>
+      </div>
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-md-3">
+            <label for="filtroUsuario" class="form-label small fw-semibold">Usuario</label>
+            <select class="form-select form-select-sm" id="filtroUsuario">
+              <option value="">Todos los usuarios</option>
+            </select>
+          </div>
+          <div class="col-md-2">
+            <label for="filtroAccion" class="form-label small fw-semibold">Tipo de Acción</label>
+            <select class="form-select form-select-sm" id="filtroAccion">
+              <option value="">Todas</option>
+              <option value="LOGIN">LOGIN</option>
+              <option value="INSERT">INSERT</option>
+              <option value="UPDATE">UPDATE</option>
+              <option value="DELETE">DELETE</option>
+              <option value="LOGIN_FAILED">LOGIN_FAILED</option>
+              <option value="LOGOUT">LOGOUT</option>
+              <option value="READ">READ</option>
+              <option value="ACCESS_DENIED">ACCESS_DENIED</option>
+            </select>
+          </div>
+          <div class="col-md-2">
+            <label for="filtroModulo" class="form-label small fw-semibold">Módulo</label>
+            <select class="form-select form-select-sm" id="filtroModulo">
+              <option value="">Todos los módulos</option>
+            </select>
+          </div>
+          <div class="col-md-2">
+            <label for="filtroRol" class="form-label small fw-semibold">Rol</label>
+            <select class="form-select form-select-sm" id="filtroRol">
+              <option value="">Todos los roles</option>
+            </select>
+          </div>
+          <div class="col-md-2">
+            <label for="filtroSeveridad" class="form-label small fw-semibold">Severidad</label>
+            <select class="form-select form-select-sm" id="filtroSeveridad">
+              <option value="">Todas</option>
+              <option>Baja</option>
+              <option>Media</option>
+              <option>Alta</option>
+            </select>
+          </div>
+          <div class="col-md-2">
+            <label for="filtroFechaDesde" class="form-label small fw-semibold">Desde</label>
+            <input type="date" class="form-control form-control-sm" id="filtroFechaDesde">
+          </div>
+          <div class="col-md-2">
+            <label for="filtroFechaHasta" class="form-label small fw-semibold">Hasta</label>
+            <input type="date" class="form-control form-control-sm" id="filtroFechaHasta">
+          </div>
+          <div class="col-md-3">
+            <label for="filtroBusqueda" class="form-label small fw-semibold">Buscar descripción o IP</label>
+            <div class="input-group input-group-sm">
+              <span class="input-group-text bg-body-tertiary"><i class="bi bi-search"></i></span>
+              <input type="text" class="form-control" id="filtroBusqueda" placeholder="Ej. 192.168... o rol">
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card card-custom shadow-sm border-0">
+      <div class="card-header bg-body-tertiary py-3 d-flex justify-content-between align-items-center">
+        <span class="fw-bold text-body"><i class="bi bi-journal-text me-2 text-primary"></i>Registros de Actividad</span>
+        <span class="text-muted small" id="textoPaginacion">Mostrando registros recientes</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover table-audit mb-0">
+          <thead>
+            <tr>
+              <th class="ps-4">ID</th>
+              <th>Fecha y Hora</th>
+              <th>Usuario</th>
+              <th>Tipo de Acción</th>
+              <th>Módulo</th>
+              <th>Severidad</th>
+              <th>Descripción del Evento</th>
+              <th>Dirección IP</th>
+              <th class="text-center pe-4">Detalle</th>
+            </tr>
+          </thead>
+          <tbody id="tablaBitacoraBody"></tbody>
+        </table>
+      </div>
+      <div id="estadoVacio" class="text-center py-5 d-none">
+        <i class="bi bi-search text-muted fs-1"></i>
+        <p class="text-muted mt-2 mb-0">No se encontraron registros de actividad con los filtros seleccionados.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DETALLE -->
+  <div class="modal fade" id="modalDetalleActividad" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold"><i class="bi bi-info-circle-fill me-2 text-primary"></i>Detalle del Registro #<span id="detId"></span></h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <ul class="list-group list-group-flush">
+            <li class="list-group-item d-flex justify-content-between"><span class="text-muted">Marca de tiempo:</span><strong id="detFecha"></strong></li>
+            <li class="list-group-item d-flex justify-content-between"><span class="text-muted">Usuario:</span><strong id="detUsuario"></strong></li>
+            <li class="list-group-item d-flex justify-content-between"><span class="text-muted">Rol actual:</span><strong id="detRol"></strong></li>
+            <li class="list-group-item d-flex justify-content-between"><span class="text-muted">Tipo de acción:</span><span id="detAccion"></span></li>
+            <li class="list-group-item d-flex justify-content-between"><span class="text-muted">IP de origen:</span><span class="ip-badge" id="detIp"></span></li>
+            <li class="list-group-item"><span class="text-muted d-block mb-1">Descripción completa:</span><div class="p-2 bg-body-tertiary rounded border small" id="detDescripcion"></div></li>
+          </ul>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cerrar</button>
+        </div>
+      </div>
+    </div>
+  </div>

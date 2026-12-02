@@ -1,0 +1,183 @@
+<div class="container-fluid px-0 pb-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3 no-print">
+      <div>
+        <p class="text-muted mb-0 small">Consolida registros de actividad e incidentes en reportes formales con observaciones de auditoría.</p>
+      </div>
+      <div>
+        <button class="btn btn-primary fw-semibold" data-bs-toggle="modal" data-bs-target="#modalNuevoReporte">
+          <i class="bi bi-file-earmark-plus me-1"></i> Generar Nuevo Reporte
+        </button>
+      </div>
+    </div>
+
+    <div id="alertaFeedback" class="alert alert-success alert-dismissible fade d-none no-print" role="alert">
+      <i class="bi bi-check-circle-fill me-2"></i>
+      <span id="alertaTexto">Reporte consolidado y guardado correctamente.</span>
+      <button type="button" class="btn-close" data-action="dismiss"></button>
+    </div>
+
+    <div class="card card-custom shadow-sm border-0 mb-4 no-print">
+      <div class="card-body py-3">
+        <div class="row g-3 align-items-end">
+          <div class="col-md-4">
+            <label for="filtroTipoReporte" class="form-label small fw-semibold">Clasificación del Reporte</label>
+            <select class="form-select form-select-sm" id="filtroTipoReporte">
+              <option value="">Todas las clasificaciones</option>
+              <option value="Seguridad">Seguridad</option>
+              <option value="Actividad">Actividad</option>
+              <option value="Alertas">Alertas</option>
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label for="filtroFechaReporte" class="form-label small fw-semibold">Fecha de Generación</label>
+            <input type="date" class="form-control form-control-sm" id="filtroFechaReporte">
+          </div>
+          <div class="col-md-5">
+            <label for="filtroBuscarReporte" class="form-label small fw-semibold">Buscar por título</label>
+            <div class="input-group input-group-sm">
+              <span class="input-group-text bg-body-tertiary"><i class="bi bi-search"></i></span>
+              <input type="text" class="form-control" id="filtroBuscarReporte" placeholder="Ej. Auditoría Semanal de Accesos...">
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card card-custom shadow-sm border-0 no-print">
+      <div class="card-header bg-body-tertiary py-3 d-flex justify-content-between align-items-center">
+        <span class="fw-bold text-body"><i class="bi bi-folder-check me-2 text-primary"></i>Historial de Reportes Consolidados</span>
+        <span class="badge bg-secondary" id="contadorReportes">0 reportes</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover table-reports mb-0">
+          <thead>
+            <tr>
+              <th class="ps-4">ID Reporte</th>
+              <th>Nombre del Reporte</th>
+              <th>Clasificación</th>
+              <th>Fecha de Generación</th>
+              <th class="text-center">Eventos Vinculados</th>
+              <th class="text-center pe-4">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="tablaReportesBody"></tbody>
+        </table>
+      </div>
+      <div id="estadoVacio" class="text-center py-5 d-none">
+        <i class="bi bi-file-earmark-x text-muted fs-1"></i>
+        <p class="text-muted mt-2 mb-0">No se encontraron reportes con los criterios seleccionados.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL NUEVO REPORTE -->
+  <div class="modal fade" id="modalNuevoReporte" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+      <form class="modal-content" id="formNuevoReporte">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold"><i class="bi bi-file-earmark-bar-graph me-2 text-primary"></i>Consolidar Nuevo Reporte</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="row g-3 mb-4">
+            <div class="col-md-8">
+              <label for="inputNombreReporte" class="form-label fw-semibold">Título del Reporte <span class="text-danger">*</span></label>
+              <input type="text" class="form-control" id="inputNombreReporte" placeholder="Ej. Auditoría Semanal de Accesos" maxlength="100" required>
+            </div>
+            <div class="col-md-4">
+              <label for="inputTipoReporte" class="form-label fw-semibold">Clasificación <span class="text-danger">*</span></label>
+              <select class="form-select" id="inputTipoReporte" required>
+                <option value="Seguridad">Seguridad</option>
+                <option value="Actividad">Actividad</option>
+                <option value="Alertas">Alertas</option>
+              </select>
+            </div>
+          </div>
+          <div class="mb-3">
+            <div class="row g-2 mb-3">
+              <div class="col-md-4">
+                <label for="filtroRangoActividades" class="form-label">Rango de fechas</label>
+                <select id="filtroRangoActividades" class="form-select form-select-sm">
+                  <option value="">Todo el historial</option>
+                  <option value="0">Hoy</option>
+                  <option value="6">Últimos 7 días</option>
+                  <option value="29">Últimos 30 días</option>
+                </select>
+              </div>
+              <div class="col-md-4">
+                <label for="filtroModuloActividades" class="form-label">Módulo</label>
+                <select id="filtroModuloActividades" class="form-select form-select-sm">
+                  <option value="">Todos los módulos</option>
+                </select>
+              </div>
+              <div class="col-md-4">
+                <label for="filtroSeveridadActividades" class="form-label">Severidad mínima</label>
+                <select id="filtroSeveridadActividades" class="form-select form-select-sm">
+                  <option value="">Cualquiera</option>
+                  <option>Media</option>
+                  <option>Alta</option>
+                </select>
+              </div>
+            </div>
+            <label class="form-label fw-semibold d-flex justify-content-between">
+              <span>Seleccionar Registros de Actividad a Incluir <span class="text-danger">*</span></span>
+              <span class="small text-primary" id="contadorSeleccionadas">0 seleccionadas</span>
+            </label>
+            <div class="border rounded bg-body-tertiary p-2" style="max-height: 240px; overflow-y: auto;" id="listaActividadesDisponibles"></div>
+          </div>
+          <div class="mb-2">
+            <label for="inputObservaciones" class="form-label fw-semibold">Observaciones de Auditoría</label>
+            <textarea class="form-control" id="inputObservaciones" rows="2"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="button" class="btn btn-outline-primary" data-action="preview">Vista previa</button>
+          <button type="submit" class="btn btn-primary">Generar y Guardar Reporte</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL VISTA PREVIA -->
+  <div class="modal fade" id="modalVerReporte" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <div class="modal-header no-print">
+          <h5 class="modal-title fw-bold"><i class="bi bi-file-text me-2 text-primary"></i>Vista Previa de Reporte</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body p-4" id="areaImpresionReporte">
+          <div class="d-flex justify-content-between align-items-start border-bottom pb-3 mb-3">
+            <div>
+              <span class="badge bg-dark mb-2">SECUREAUDIT - REPORTE OFICIAL</span>
+              <h4 class="fw-bold mb-1" id="prevTitulo"></h4>
+              <p class="text-muted small mb-0">Generado el: <strong id="prevFecha"></strong></p>
+            </div>
+            <div class="text-end">
+              <div class="small text-muted">ID Reporte: <strong id="prevId"></strong></div>
+              <div class="mt-1" id="prevTipoBadge"></div>
+            </div>
+          </div>
+          <h6 class="fw-bold text-body mb-2">Detalle de Actividades Auditadas</h6>
+          <div class="table-responsive mb-3">
+            <table class="table table-sm table-bordered small">
+              <thead class="">
+                <tr><th>ID Act.</th><th>Fecha/Hora</th><th>Usuario</th><th>Acción</th><th>Descripción</th><th>IP</th><th>Observación</th></tr>
+              </thead>
+              <tbody id="prevTablaActividades"></tbody>
+            </table>
+          </div>
+          <div class="p-3 bg-body-tertiary rounded border">
+            <span class="fw-bold small d-block mb-1">Observaciones del Auditor:</span>
+            <p class="mb-0 small text-secondary" id="prevObservaciones"></p>
+          </div>
+        </div>
+        <div class="modal-footer no-print">
+          <button type="button" class="btn btn-outline-success btn-sm" id="btnExportarReporteCSV"><i class="bi bi-filetype-csv me-1"></i> Exportar CSV</button>
+          <button type="button" class="btn btn-primary btn-sm" data-action="print"><i class="bi bi-printer me-1"></i> Imprimir / Guardar PDF</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cerrar</button>
+        </div>
+      </div>
+    </div>
+  </div>

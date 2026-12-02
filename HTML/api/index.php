@@ -14,6 +14,7 @@ session_start([
 ]);
 
 final class ApiError extends RuntimeException {}
+final class AccessDenied extends RuntimeException {}
 
 function reject(int $status, string $message): never
 {
@@ -50,7 +51,7 @@ function option(array $data, string $name, array $options): string
 
 function id(mixed $value): int
 {
-    if (!is_int($value) || $value < 1 || $value > 2147483647) {
+    if (!is_int($value) || $value < 1 || $value > 9007199254740991) {
         reject(422, 'Identificador inválido.');
     }
     return $value;
@@ -78,27 +79,58 @@ function password(array $data, string $name = 'password', bool $required = true)
 function requirePermission(array $user, string $permission): void
 {
     if (!$user['administrador'] && !in_array($permission, $user['permisos'], true)) {
-        reject(403, 'Tu rol no tiene permiso para esta operación.');
+        throw new AccessDenied('Tu rol no tiene permiso para esta operación.', 403);
     }
 }
 
 function audit(PDO $db, array $user, string $action, string $module, string $description, string $severity = 'Baja'): void
 {
-    query($db, 'INSERT INTO sa_bitacora (usuario, nombre, tipo_accion, modulo, descripcion, direccion_ip, severidad) VALUES (?, ?, ?, ?, ?, ?, ?)',
-        [$user['correo'], $user['nombre'], $action, $module, $description, $_SERVER['REMOTE_ADDR'], $severity]);
+    query($db, 'INSERT INTO sa_bitacora (id_usuario, usuario, nombre, tipo_accion, modulo, descripcion, direccion_ip, severidad) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+        [$user['id'] ?? null, $user['correo'], $user['nombre'], $action, $module, $description, $_SERVER['REMOTE_ADDR'], $severity]);
+}
+
+function moduleFor(string $action): ?string
+{
+    return match ($action) {
+        'roles', 'users', 'role', 'permission', 'matrix', 'user', 'delete-user' => 'Usuarios',
+        'activity', 'dashboard' => 'Auditoría',
+        'alerts', 'alert', 'review-alerts', 'simulate-alert' => 'Alertas',
+        'reports', 'report' => 'Reportes',
+        'password' => 'Autenticación',
+        default => null,
+    };
+}
+
+function recordDeniedAccess(PDO $db, ?array $user, string $action): void
+{
+    $module = moduleFor($action);
+    if ($module === null) {
+        return;
+    }
+    $actor = $user ?? ['correo' => 'Anónimo', 'nombre' => 'Sin sesión'];
+    $description = "Se denegó el acceso a $module ($action).";
+    $db->beginTransaction();
+    audit($db, $actor, 'ACCESS_DENIED', $module, $description, 'Alta');
+    query($db, 'INSERT INTO sa_alertas (tipo_regla, severidad, usuario, direccion_ip, descripcion) VALUES (?, ?, ?, ?, ?)',
+        ['Acceso No Autorizado a Ruta', 'Alta', $actor['correo'], $_SERVER['REMOTE_ADDR'], $description]);
+    $db->commit();
 }
 
 function activities(PDO $db): array
 {
     return query($db, 'SELECT b.*, r.nombre_rol FROM sa_bitacora b
-        LEFT JOIN sa_usuarios u ON u.correo = b.usuario
+        LEFT JOIN sa_usuarios u ON u.id = b.id_usuario
         LEFT JOIN sa_roles r ON r.id_rol = u.id_rol
         ORDER BY b.id_actividad DESC')->fetchAll();
 }
 
 function dashboard(PDO $db, array $user): array
 {
-    $data = ['actividades' => [], 'alertas' => [], 'usuarios_activos' => null];
+    $data = ['actividades' => [], 'alertas' => [], 'usuarios_activos' => null, 'severidad_propia' => null];
+    if ($user['nombre_rol'] === 'Visitante') {
+        $data['severidad_propia'] = (object)query($db, 'SELECT severidad, COUNT(*) FROM sa_bitacora
+            WHERE id_usuario = ? GROUP BY severidad', [$user['id']])->fetchAll(PDO::FETCH_KEY_PAIR);
+    }
     if ($user['administrador'] || in_array('VER_BITACORA', $user['permisos'], true)) {
         $data['actividades'] = activities($db);
     }
@@ -132,7 +164,7 @@ function readResource(PDO $db, array $user, string $resource): array
         case 'users':
             requirePermission($user, 'GESTIONAR_USUARIOS');
             return [
-                'usuarios' => query($db, 'SELECT u.id, u.nombre, u.correo, u.id_rol, u.estado, u.ultimo_acceso, u.administrador, r.nombre_rol FROM sa_usuarios u JOIN sa_roles r USING (id_rol) ORDER BY u.id')->fetchAll(),
+                'usuarios' => query($db, 'SELECT u.id, u.nombre, u.nombre_usuario, u.correo, u.id_rol, u.estado, u.ultimo_acceso, u.fecha_creacion, u.administrador, r.nombre_rol FROM sa_usuarios u JOIN sa_roles r USING (id_rol) ORDER BY u.id')->fetchAll(),
                 'roles' => query($db, 'SELECT id_rol, nombre_rol FROM sa_roles ORDER BY id_rol')->fetchAll(),
             ];
         case 'activity':
@@ -145,12 +177,15 @@ function readResource(PDO $db, array $user, string $resource): array
             requirePermission($user, 'VER_REPORTES');
             requirePermission($user, 'VER_BITACORA');
             $links = [];
+            $notes = [];
             foreach (query($db, 'SELECT * FROM sa_reporte_actividad ORDER BY id_actividad DESC')->fetchAll() as $row) {
                 $links[$row['id_reporte']][] = $row['id_actividad'];
+                $notes[$row['id_reporte']][$row['id_actividad']] = $row['observaciones'];
             }
             $reports = query($db, 'SELECT * FROM sa_reportes ORDER BY id_reporte DESC')->fetchAll();
             foreach ($reports as &$report) {
                 $report['actividades_ids'] = $links[$report['id_reporte']] ?? [];
+                $report['notas_actividad'] = (object)($notes[$report['id_reporte']] ?? []);
             }
             return ['reportes' => $reports, 'actividades' => activities($db)];
         default:
@@ -192,7 +227,7 @@ function mutate(PDO $db, array $user, string $action, array $data): array
                 reject(404, 'Rol inexistente.');
             }
             if (!$user['administrador']) {
-                reject(403, 'Solo la cuenta administradora puede asignar permisos.');
+                throw new AccessDenied('Solo la cuenta administradora puede asignar permisos.', 403);
             }
             $permissions = ids($data);
             query($db, 'DELETE FROM sa_rol_permiso WHERE id_rol = ?', [$role]);
@@ -204,10 +239,14 @@ function mutate(PDO $db, array $user, string $action, array $data): array
         case 'user':
             requirePermission($user, 'GESTIONAR_USUARIOS');
             if (!$user['administrador']) {
-                reject(403, 'Solo la cuenta administradora puede administrar cuentas.');
+                throw new AccessDenied('Solo la cuenta administradora puede administrar cuentas.', 403);
             }
             $target = isset($data['id']) ? id($data['id']) : null;
             $name = field($data, 'nombre', 100);
+            $username = field($data, 'nombre_usuario', 50);
+            if (!preg_match('/^[a-zA-Z0-9._-]+$/D', $username)) {
+                reject(422, 'El nombre de usuario admite letras, números, puntos, guiones y guiones bajos.');
+            }
             $email = field($data, 'correo', 150);
             if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
                 reject(422, 'Correo inválido.');
@@ -216,8 +255,8 @@ function mutate(PDO $db, array $user, string $action, array $data): array
             $status = option($data, 'estado', ['Activo', 'Inactivo', 'Bloqueado']);
             $secret = password($data, 'password', $target === null);
             if ($target === null) {
-                query($db, 'INSERT INTO sa_usuarios (nombre, correo, id_rol, estado, contrasena) VALUES (?, ?, ?, ?, ?)',
-                    [$name, $email, $role, $status, password_hash($secret, PASSWORD_DEFAULT)]);
+                query($db, 'INSERT INTO sa_usuarios (nombre, nombre_usuario, correo, id_rol, estado, contrasena) VALUES (?, ?, ?, ?, ?, ?)',
+                    [$name, $username, $email, $role, $status, password_hash($secret, PASSWORD_DEFAULT)]);
                 $target = (int)$db->lastInsertId();
                 audit($db, $user, 'INSERT', 'Usuarios', "Creó la cuenta #$target.");
             } else {
@@ -228,13 +267,29 @@ function mutate(PDO $db, array $user, string $action, array $data): array
                 if ($account['administrador'] && $status !== 'Activo') {
                     reject(422, 'La cuenta administradora debe permanecer activa.');
                 }
-                query($db, 'UPDATE sa_usuarios SET nombre = ?, correo = ?, id_rol = ?, estado = ? WHERE id = ?',
-                    [$name, $email, $role, $status, $target]);
+                query($db, 'UPDATE sa_usuarios SET nombre = ?, nombre_usuario = ?, correo = ?, id_rol = ?, estado = ? WHERE id = ?',
+                    [$name, $username, $email, $role, $status, $target]);
                 if ($secret !== '') {
                     query($db, 'UPDATE sa_usuarios SET contrasena = ? WHERE id = ?', [password_hash($secret, PASSWORD_DEFAULT), $target]);
                 }
                 audit($db, $user, 'UPDATE', 'Usuarios', "Actualizó la cuenta #$target.");
             }
+            break;
+        case 'delete-user':
+            requirePermission($user, 'GESTIONAR_USUARIOS');
+            if (!$user['administrador']) {
+                throw new AccessDenied('Solo la cuenta administradora puede eliminar cuentas.', 403);
+            }
+            $target = id($data['id'] ?? null);
+            $account = query($db, 'SELECT administrador FROM sa_usuarios WHERE id = ? FOR UPDATE', [$target])->fetch();
+            if (!$account) {
+                reject(404, 'Cuenta inexistente.');
+            }
+            if ($account['administrador'] || $target === $user['id']) {
+                reject(422, 'La cuenta administradora debe conservarse.');
+            }
+            query($db, 'DELETE FROM sa_usuarios WHERE id = ?', [$target]);
+            audit($db, $user, 'DELETE', 'Usuarios', "Eliminó la cuenta #$target.", 'Alta');
             break;
         case 'alert':
             requirePermission($user, 'GESTIONAR_ALERTAS');
@@ -272,8 +327,14 @@ function mutate(PDO $db, array $user, string $action, array $data): array
             query($db, 'INSERT INTO sa_reportes (nombre_reporte, tipo_reporte, observaciones) VALUES (?, ?, ?)',
                 [field($data, 'nombre', 150), option($data, 'tipo', ['Seguridad', 'Actividad', 'Alertas']), field($data, 'observaciones', 500, false)]);
             $report = (int)$db->lastInsertId();
+            $notes = $data['notas_actividad'] ?? [];
+            if (!is_array($notes)) {
+                reject(422, 'Observaciones de actividad inválidas.');
+            }
             foreach ($selected as $activity) {
-                query($db, 'INSERT INTO sa_reporte_actividad (id_reporte, id_actividad) VALUES (?, ?)', [$report, $activity]);
+                $note = field($notes, (string)$activity, 500, false);
+                query($db, 'INSERT INTO sa_reporte_actividad (id_reporte, id_actividad, observaciones) VALUES (?, ?, ?)',
+                    [$report, $activity, $note === '' ? null : $note]);
             }
             audit($db, $user, 'INSERT', 'Reportes', "Generó el reporte #$report.");
             break;
@@ -305,7 +366,7 @@ try {
     }
     $db = connect();
     if ($method === 'POST' && $action === 'login') {
-        $email = field($data, 'correo', 150);
+        $identifier = field($data, isset($data['identificador']) ? 'identificador' : 'correo', 150);
         $secret = $data['password'] ?? null;
         if (!is_string($secret) || strlen($secret) > 72 || str_contains($secret, "\0")) {
             reject(422, 'Credenciales inválidas.');
@@ -314,14 +375,15 @@ try {
         if ($failures >= 30) {
             reject(429, 'Demasiados intentos. Intenta de nuevo en 15 minutos.');
         }
-        $account = query($db, 'SELECT id, nombre, correo, contrasena, estado FROM sa_usuarios WHERE correo = ?', [$email])->fetch();
+        $column = str_contains($identifier, '@') ? 'correo' : 'nombre_usuario';
+        $account = query($db, "SELECT id, nombre, correo, contrasena, estado FROM sa_usuarios WHERE $column = ?", [$identifier])->fetch();
         $hash = $account['contrasena'] ?? '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2uheWG/igi.';
         if (!password_verify($secret, $hash) || !$account || $account['estado'] !== 'Activo') {
             $db->beginTransaction();
-            audit($db, $account ?: ['correo' => $email, 'nombre' => 'Cuenta desconocida'], 'LOGIN_FAILED', 'Autenticación', 'Intento de inicio de sesión rechazado.', 'Media');
+            audit($db, $account ?: ['correo' => $identifier, 'nombre' => 'Cuenta desconocida'], 'LOGIN_FAILED', 'Autenticación', 'Intento de inicio de sesión rechazado.', 'Media');
             if (($failures + 1) % 3 === 0) {
                 query($db, 'INSERT INTO sa_alertas (tipo_regla, severidad, usuario, direccion_ip, descripcion) VALUES (?, ?, ?, ?, ?)',
-                    ['Intentos Fallidos de Login', 'Alta', $email, $_SERVER['REMOTE_ADDR'], 'Se detectaron varios intentos fallidos desde la misma IP.']);
+                    ['Intentos Fallidos de Login', 'Alta', $account['correo'] ?? $identifier, $_SERVER['REMOTE_ADDR'], 'Se detectaron varios intentos fallidos desde la misma IP.']);
             }
             $db->commit();
             reject(401, 'Credenciales inválidas.');
@@ -335,16 +397,21 @@ try {
         respond(['ok' => true]);
     }
 
-    $user = query($db, "SELECT u.id, u.nombre, u.correo, u.id_rol, u.administrador, r.nombre_rol
+    $user = query($db, "SELECT u.id, u.nombre, u.nombre_usuario, u.correo, u.id_rol, u.administrador, r.nombre_rol
         FROM sa_usuarios u JOIN sa_roles r USING (id_rol) WHERE u.id = ? AND u.estado = 'Activo'", [$_SESSION['user'] ?? 0])->fetch();
     if (!$user) {
-        reject(401, 'Inicia sesión para continuar.');
+        throw new AccessDenied('Inicia sesión para continuar.', 401);
     }
     $user['permisos'] = query($db, 'SELECT p.nombre_permiso FROM sa_permisos p JOIN sa_rol_permiso rp USING (id_permiso) WHERE rp.id_rol = ?', [$user['id_rol']])->fetchAll(PDO::FETCH_COLUMN);
     $user['csrf'] = $_SESSION['csrf'];
 
     if ($method === 'GET') {
-        respond(readResource($db, $user, $action));
+        $result = readResource($db, $user, $action);
+        $module = moduleFor($action);
+        if ($module !== null) {
+            audit($db, $user, 'READ', $module, "Consultó $module ($action).");
+        }
+        respond($result);
     }
     if (!hash_equals($user['csrf'], $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '')) {
         reject(403, 'Solicitud de sesión inválida.');
@@ -364,8 +431,18 @@ try {
     if (isset($db) && $db->inTransaction()) {
         $db->rollBack();
     }
+    if ($error instanceof AccessDenied && isset($db)) {
+        try {
+            recordDeniedAccess($db, $user ?: null, $action);
+        } catch (Throwable $auditError) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            error_log((string)$auditError);
+        }
+    }
     [$status, $message] = match (true) {
-        $error instanceof ApiError => [$error->getCode(), $error->getMessage()],
+        $error instanceof ApiError || $error instanceof AccessDenied => [$error->getCode(), $error->getMessage()],
         $error instanceof JsonException => [400, 'JSON inválido.'],
         $error instanceof PDOException && ($error->errorInfo[1] ?? 0) === 1062 => [409, 'Ese nombre o correo ya existe.'],
         $error instanceof PDOException && ($error->errorInfo[1] ?? 0) === 1452 => [422, 'La selección contiene un registro inexistente.'],

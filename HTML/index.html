@@ -14,6 +14,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <!-- Hoja de Estilos Personalizada -->
     <link rel="stylesheet" href="CSS/Estilos.css">
+    <link rel="stylesheet" href="estilos.css">
 </head>
 <body>
 
@@ -29,19 +30,19 @@
             </div>
 
             <nav class="d-flex flex-wrap justify-content-center gap-3 small border-top border-secondary border-opacity-25 pt-3 mt-3" aria-label="Módulos de SecureAudit">
-                <a href="roles_Permisos.html">Roles y Permisos</a>
-                <a href="bit%C3%A1cora_Auditor%C3%ADa.html">Bitácora</a>
-                <a href="alertas_Seguridad.html">Alertas</a>
-                <a href="reportes_auditoria.html">Reportes</a>
+                <a href="#roles">Roles y Permisos</a>
+                <a href="#audit-logs">Bitácora</a>
+                <a href="#alerts">Alertas</a>
+                <a href="#reports">Reportes</a>
             </nav>
 
             <!-- Formulario de Login -->
             <form id="login-form" onsubmit="handleLogin(event)">
                 <div class="mb-3">
-                    <label class="form-label text-secondary small fw-semibold">Correo Electrónico</label>
+                    <label for="login-email" class="form-label text-secondary small fw-semibold">Usuario o correo electrónico</label>
                     <div class="input-group">
                         <span class="input-group-text bg-dark text-secondary border-secondary border-opacity-25"><i class="bi bi-envelope"></i></span>
-                        <input type="email" id="login-email" class="form-control bg-dark text-light border-secondary border-opacity-25" placeholder="usuario@empresa.com" required>
+                        <input type="text" id="login-email" class="form-control bg-dark text-light border-secondary border-opacity-25" placeholder="usuario@empresa.com" autocomplete="username" maxlength="150" required>
                     </div>
                 </div>
                 <div class="mb-3">
@@ -72,7 +73,7 @@
                         <i class="bi bi-person-check-fill text-warning me-2"></i><strong>Auditor:</strong> auditor@secureaudit.com
                     </button>
                     <button class="btn btn-outline-light btn-sm text-start" onclick="fillQuickLogin('usuario@secureaudit.com')">
-                        <i class="bi bi-person-fill text-info me-2"></i><strong>Usuario:</strong> usuario@secureaudit.com
+                        <i class="bi bi-person-fill text-info me-2"></i><strong>Visitante:</strong> usuario@secureaudit.com
                     </button>
                     <button class="btn btn-outline-danger btn-sm text-start" onclick="simulateFailedLogin()">
                         <i class="bi bi-lightning-charge-fill me-2"></i>Simular Intento Fallido (Alerta)
@@ -233,12 +234,12 @@
                                 </div>
                             </div>
                         </div>
-                        <div class="col-12 col-lg-4">
+                        <div id="card-event-severity" class="col-12 col-lg-4 d-none" hidden>
                             <div class="card-custom p-3 h-100">
                                 <div class="d-flex align-items-center justify-content-between mb-3">
                                     <h6 class="fw-bold text-white m-0"><i class="bi bi-pie-chart-fill text-warning me-2"></i>Severidad de Eventos</h6>
                                 </div>
-                                <div style="height: 260px; position: relative;">
+                                <div class="position-relative mx-auto" style="width: 100%; max-width: 240px; height: 160px;">
                                     <canvas id="chart-severity-doughnut"></canvas>
                                 </div>
                             </div>
@@ -246,10 +247,10 @@
                     </div>
 
                     <!-- Recent Activity Stream -->
-                    <div class="card-custom p-3">
+                    <div class="card-custom p-3 d-none" data-permission="VER_BITACORA" hidden>
                         <div class="d-flex align-items-center justify-content-between mb-3">
                             <h6 class="fw-bold text-white m-0"><i class="bi bi-clock-history text-info me-2"></i>Actividad Reciente en Tiempo Real</h6>
-                            <a id="link-audit-from-dashboard" class="btn btn-sm btn-outline-secondary" href="#audit-logs" data-dashboard-tab="audit-logs">Ver todo</a>
+                            <a class="btn btn-sm btn-outline-secondary" href="#audit-logs" data-dashboard-tab="audit-logs">Ver todo</a>
                         </div>
                         <div class="table-responsive">
                             <table class="table table-custom align-middle">
@@ -273,7 +274,7 @@
 
                 <!-- TAB 2: USUARIOS Y PERMISOS -->
                 <div id="tab-users" class="tab-content-view d-none">
-                    <div class="d-flex justify-content-end mb-2"><a class="btn btn-outline-secondary btn-sm" data-permission="GESTIONAR_ROLES" href="roles_Permisos.html">Roles y Permisos</a></div>
+                    <div class="d-flex justify-content-end mb-2"><a class="btn btn-outline-secondary btn-sm" data-permission="GESTIONAR_ROLES" href="#roles" data-dashboard-tab="roles">Roles y Permisos</a></div>
                     <div class="card-custom p-3 mb-4">
                         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
                             <h6 class="fw-bold text-white m-0"><i class="bi bi-person-gear text-primary me-2"></i>Gestión de Usuarios y Roles</h6>
@@ -303,170 +304,7 @@
                     </div>
                 </div>
 
-                <!-- TAB 3: AUDIT LOGS -->
-                <div id="tab-audit-logs" class="tab-content-view d-none">
-                    <div class="d-flex justify-content-end mb-2"><a class="btn btn-outline-secondary btn-sm" href="bit%C3%A1cora_Auditor%C3%ADa.html">Abrir Bitácora</a></div>
-                    <div class="card-custom p-3">
-                        <div class="row g-2 mb-3 align-items-center">
-                            <div class="col-12 col-md-3">
-                                <input type="text" id="filter-audit-search" class="form-control form-control-sm bg-dark text-light border-secondary border-opacity-25" placeholder="Buscar por usuario o acción..." oninput="renderAuditLogs()">
-                            </div>
-                            <div class="col-6 col-md-2">
-                                <select id="filter-audit-role" class="form-select form-select-sm bg-dark text-light border-secondary border-opacity-25" onchange="renderAuditLogs()">
-                                    <option value="">Todos los Roles</option>
-                                    <option value="Administrador">Administrador</option>
-                                    <option value="Auditor">Auditor</option>
-                                    <option value="Usuario Regular">Usuario Regular</option>
-                                </select>
-                            </div>
-                            <div class="col-6 col-md-2">
-                                <select id="filter-audit-severity" class="form-select form-select-sm bg-dark text-light border-secondary border-opacity-25" onchange="renderAuditLogs()">
-                                    <option value="">Toda Severidad</option>
-                                    <option value="Baja">Baja</option>
-                                    <option value="Media">Media</option>
-                                    <option value="Alta">Alta</option>
-                                    <option value="Crítica">Crítica</option>
-                                </select>
-                            </div>
-                            <div class="col-12 col-md-5 text-md-end">
-                                <button class="btn btn-outline-success btn-sm me-1" onclick="exportAuditCSV()">
-                                    <i class="bi bi-file-earmark-spreadsheet me-1"></i>Exportar CSV
-                                </button>
-                                <button class="btn btn-outline-secondary btn-sm" onclick="clearFilters()">
-                                    <i class="bi bi-arrow-counterclockwise me-1"></i>Limpiar
-                                </button>
-                            </div>
-                        </div>
-
-                        <div class="table-responsive">
-                            <table class="table table-custom align-middle">
-                                <thead>
-                                    <tr>
-                                        <th>Timestamp</th>
-                                        <th>Usuario</th>
-                                        <th>Rol</th>
-                                        <th>Acción Realizada</th>
-                                        <th>Módulo/Recurso</th>
-                                        <th>Severidad</th>
-                                        <th>Dirección IP</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="table-audit-body">
-                                    <!-- Inyectado via JS -->
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- TAB 4: ALERTAS DE SEGURIDAD -->
-                <div id="tab-alerts" class="tab-content-view d-none">
-                    <div class="d-flex justify-content-end mb-2"><a class="btn btn-outline-secondary btn-sm" href="alertas_Seguridad.html">Abrir Alertas</a></div>
-                    <div class="card-custom p-3 mb-4">
-                        <div class="d-flex align-items-center justify-content-between mb-3">
-                            <h6 class="fw-bold text-white m-0"><i class="bi bi-shield-exclamation text-danger me-2"></i>Centro de Incidentes y Alertas de Seguridad</h6>
-                            <button class="btn btn-outline-danger btn-sm" onclick="simulateFailedLogin()">
-                                <i class="bi bi-bug-fill me-1"></i>Simular Intento Anómalo
-                            </button>
-                        </div>
-
-                        <div class="table-responsive">
-                            <table class="table table-custom align-middle">
-                                <thead>
-                                    <tr>
-                                        <th>ID Alerta</th>
-                                        <th>Tipo de Amenaza</th>
-                                        <th>Descripción Evento</th>
-                                        <th>Origen / IP</th>
-                                        <th>Nivel Riesgo</th>
-                                        <th>Estado</th>
-                                        <th class="text-end">Acción</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="table-alerts-body">
-                                    <!-- Inyectado via JS -->
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- TAB 5: REPORTES -->
-                <div id="tab-reports" class="tab-content-view d-none">
-                    <div class="d-flex justify-content-end mb-2"><a class="btn btn-outline-secondary btn-sm" href="reportes_auditoria.html">Abrir Reportes</a></div>
-                    <div class="row g-3">
-                        <div class="col-12 col-lg-4">
-                            <div class="card-custom p-3">
-                                <h6 class="fw-bold text-white mb-3"><i class="bi bi-sliders me-2"></i>Configuración del Reporte</h6>
-                                <form onsubmit="generateReport(event)">
-                                    <div class="mb-3">
-                                        <label class="form-label small text-secondary">Rango de Fecha</label>
-                                        <select class="form-select form-select-sm bg-dark text-light border-secondary border-opacity-25" id="report-range">
-                                            <option value="today">Hoy</option>
-                                            <option value="week" selected>Últimos 7 días</option>
-                                            <option value="month">Últimos 30 días</option>
-                                        </select>
-                                    </div>
-                                    <div class="mb-3">
-                                        <label class="form-label small text-secondary">Módulo Específico</label>
-                                        <select class="form-select form-select-sm bg-dark text-light border-secondary border-opacity-25" id="report-module">
-                                            <option value="ALL">Todos los módulos</option>
-                                            <option value="Autenticación">Autenticación</option>
-                                            <option value="Gestión Usuarios">Gestión Usuarios</option>
-                                            <option value="Sistema">Sistema</option>
-                                        </select>
-                                    </div>
-                                    <div class="mb-3">
-                                        <label class="form-label small text-secondary">Nivel de Riesgo Mínimo</label>
-                                        <select class="form-select form-select-sm bg-dark text-light border-secondary border-opacity-25" id="report-severity">
-                                            <option value="ALL">Cualquiera</option>
-                                            <option value="Media">Media o Superior</option>
-                                            <option value="Alta">Alta / Crítica</option>
-                                        </select>
-                                    </div>
-                                    <button type="submit" class="btn btn-primary w-100 btn-sm fw-semibold">
-                                        <i class="bi bi-file-earmark-pdf me-1"></i>Generar Vista Previa
-                                    </button>
-                                </form>
-                            </div>
-                        </div>
-
-                        <div class="col-12 col-lg-8">
-                            <div class="card-custom p-4" id="report-preview-container">
-                                <div class="d-flex align-items-center justify-content-between border-bottom border-dark pb-3 mb-3">
-                                    <div>
-                                        <h5 class="fw-bold text-white m-0" id="report-title">Reporte Ejecutivo de Auditoría</h5>
-                                        <span class="text-muted small" id="report-date-str">Generado el: -</span>
-                                    </div>
-                                    <button class="btn btn-outline-light btn-sm" onclick="window.print()">
-                                        <i class="bi bi-printer me-1"></i>Imprimir / Guardar PDF
-                                    </button>
-                                </div>
-
-                                <div class="row g-2 mb-4" id="report-kpis">
-                                    <!-- Estadísticas Inyectadas -->
-                                </div>
-
-                                <h6 class="fw-bold text-white mb-2">Desglose de Eventos Coincidentes</h6>
-                                <div class="table-responsive">
-                                    <table class="table table-custom align-middle">
-                                        <thead>
-                                            <tr>
-                                                <th>Fecha</th>
-                                                <th>Usuario</th>
-                                                <th>Acción</th>
-                                                <th>Severidad</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody id="report-table-body">
-                                            <tr><td colspan="4" class="text-center text-muted">Haga clic en "Generar Vista Previa" para cargar los datos del informe.</td></tr>
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                <section id="module-view" class="d-none" aria-labelledby="page-title"></section>
 
             </div>
         </main>
@@ -494,6 +332,10 @@
                         <div class="mb-3">
                             <label class="form-label small text-secondary">Correo Electrónico</label>
                             <input type="email" id="user-email" class="form-control bg-dark text-light border-secondary" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="user-username" class="form-label small fw-semibold">Nombre de usuario</label>
+                            <input id="user-username" class="form-control bg-dark text-light border-secondary" maxlength="50" autocomplete="off" required>
                         </div>
                         <div class="mb-3">
                             <label class="form-label small text-secondary">Rol asignado</label>

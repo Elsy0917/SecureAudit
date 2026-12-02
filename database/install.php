@@ -6,12 +6,14 @@ if (PHP_SAPI !== 'cli') {
     exit;
 }
 require __DIR__ . '/../HTML/api/db.php';
+require __DIR__ . '/migrate.php';
 
 try {
     $db = connect();
     $db->exec(file_get_contents(__DIR__ . '/schema.sql'));
+    migrate($db);
     $db->beginTransaction();
-    foreach (['Administrador', 'Auditor', 'Usuario Regular'] as $role) {
+    foreach (['Administrador', 'Auditor', 'Visitante'] as $role) {
         query($db, 'INSERT INTO sa_roles (nombre_rol) VALUES (?) ON DUPLICATE KEY UPDATE id_rol = id_rol', [$role]);
     }
     $permissions = [
@@ -39,8 +41,8 @@ try {
         if (strlen($password) < 12 || strlen($password) > 72) {
             throw new InvalidArgumentException('La contraseña debe tener entre 12 y 72 bytes.');
         }
-        query($db, "INSERT INTO sa_usuarios (nombre, correo, contrasena, id_rol, administrador)
-            SELECT 'Administrador SOC', ?, ?, id_rol, 1 FROM sa_roles WHERE nombre_rol = 'Administrador'",
+        query($db, "INSERT INTO sa_usuarios (nombre, nombre_usuario, correo, contrasena, id_rol, administrador)
+            SELECT 'Administrador SOC', 'admin', ?, ?, id_rol, 1 FROM sa_roles WHERE nombre_rol = 'Administrador'",
             [$email, password_hash($password, PASSWORD_DEFAULT)]);
         $db->commit();
         echo "Administrador: $email\n";

@@ -17,3 +17,7 @@ Abre [SecureAudit](http://127.0.0.1:8765/). La primera instalación crea la cuen
 Por defecto, PHP se conecta a `secureaudit` en `127.0.0.1:3306` con el usuario local `root` de Laragon y contraseña vacía. Para usar otra configuración, establece `SECUREAUDIT_DB_HOST`, `SECUREAUDIT_DB_PORT`, `SECUREAUDIT_DB_NAME`, `SECUREAUDIT_DB_USER` y `SECUREAUDIT_DB_PASSWORD` antes de ejecutar los comandos.
 
 El instalador crea las tablas `sa_*` dentro de la base existente. Las tablas `usuario`, `rol` y `permisos` se conservan. Los cambios en los módulos y los registros de autenticación se guardan en MySQL.
+
+En una instalación previa, vuelve a ejecutar `database/install.php` para aplicar la migración. Las cuentas existentes reciben un nombre de usuario del tipo `cuenta-1` y siguen admitiendo el correo para iniciar sesión. La fecha de creación histórica se recupera de la bitácora cuando existe el evento correspondiente.
+
+La bitácora conserva el correo y el nombre registrados en cada evento. La relación con la cuenta puede quedar vacía tras eliminarla o cuando el intento de acceso fue anónimo. Los reportes conservan sus vínculos con las actividades y permiten guardar una observación por cada vínculo.

@@ -1,0 +1,136 @@
+<div class="container-fluid px-0 pb-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+      <div>
+        <p class="text-muted mb-0 small">Supervisión interna de comportamientos anómalos detectados por reglas de seguridad.</p>
+      </div>
+      <div class="d-flex gap-2">
+        <button class="btn btn-outline-primary btn-sm" id="btnSimularAlerta">
+          <i class="bi bi-lightning-charge me-1"></i> Simular Detección
+        </button>
+        <button class="btn btn-outline-secondary btn-sm" id="btnMarcarTodasRevisadas">
+          <i class="bi bi-check2-all me-1"></i> Marcar Pendientes como Revisadas
+        </button>
+      </div>
+    </div>
+
+    <div id="alertaFeedback" class="alert alert-info alert-dismissible fade d-none" role="alert">
+      <i class="bi bi-shield-check me-2"></i>
+      <span id="alertaTexto">Estado de alerta actualizado.</span>
+      <button type="button" class="btn-close" data-action="dismiss"></button>
+    </div>
+
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-md-3">
+        <div class="card card-custom kpi-card shadow-sm p-3" style="border-left-color: #dc2626;">
+          <span class="text-muted small fw-semibold">Alertas Pendientes</span>
+          <h4 class="mb-0 fw-bold text-danger mt-1" id="kpiPendientes">0</h4>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="card card-custom kpi-card shadow-sm p-3" style="border-left-color: #b91c1c;">
+          <span class="text-muted small fw-semibold">Severidad Alta</span>
+          <h4 class="mb-0 fw-bold text-body mt-1" id="kpiAlta">0</h4>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="card card-custom kpi-card shadow-sm p-3" style="border-left-color: #d97706;">
+          <span class="text-muted small fw-semibold">En Revisión</span>
+          <h4 class="mb-0 fw-bold text-warning mt-1" id="kpiRevision">0</h4>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="card card-custom kpi-card shadow-sm p-3" style="border-left-color: #16a34a;">
+          <span class="text-muted small fw-semibold">Resueltas</span>
+          <h4 class="mb-0 fw-bold text-success mt-1" id="kpiResueltas">0</h4>
+        </div>
+      </div>
+    </div>
+
+    <div class="card card-custom shadow-sm border-0 mb-4">
+      <div class="card-body py-3">
+        <div class="row g-3 align-items-end">
+          <div class="col-md-3">
+            <label for="filtroEstado" class="form-label small fw-semibold">Estado del Incidente</label>
+            <select class="form-select form-select-sm" id="filtroEstado">
+              <option value="">Todos los estados</option>
+              <option value="Pendiente" selected>Pendiente</option>
+              <option value="En Revisión">En Revisión</option>
+              <option value="Resuelta">Resuelta</option>
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label for="filtroSeveridad" class="form-label small fw-semibold">Nivel de Severidad</label>
+            <select class="form-select form-select-sm" id="filtroSeveridad">
+              <option value="">Todas las severidades</option>
+              <option value="Alta">Alta (Crítica)</option>
+              <option value="Media">Media (Advertencia)</option>
+              <option value="Baja">Baja (Informativa)</option>
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label for="filtroTipoRegla" class="form-label small fw-semibold">Regla Detonante</label>
+            <select class="form-select form-select-sm" id="filtroTipoRegla">
+              <option value="">Todas las reglas</option>
+              <option value="Intentos Fallidos de Login">Intentos Fallidos de Login</option>
+              <option value="Acceso No Autorizado a Ruta">Acceso No Autorizado a Ruta</option>
+              <option value="Modificación Crítica de Permisos">Modificación Crítica de Permisos</option>
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label for="filtroTexto" class="form-label small fw-semibold">Buscar usuario o IP</label>
+            <input type="text" class="form-control form-control-sm" id="filtroTexto" placeholder="Ej. jperez o 192.168...">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="contenedorAlertas" class="d-flex flex-column gap-3"></div>
+
+    <div id="estadoVacio" class="card card-custom shadow-sm border-0 text-center py-5 d-none">
+      <div class="card-body">
+        <i class="bi bi-shield-check text-success fs-1"></i>
+        <h6 class="mt-2 fw-bold text-body">Sin alertas para mostrar</h6>
+        <p class="text-muted small mb-0">No hay incidentes de seguridad que coincidan con los filtros actuales.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL GESTIONAR ALERTA -->
+  <div class="modal fade" id="modalGestionarAlerta" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+      <form class="modal-content" id="formGestionarAlerta">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold"><i class="bi bi-exclamation-triangle-fill text-danger me-2"></i>Gestionar Alerta #<span id="gestId"></span></h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" id="gestIdHidden">
+          <div class="p-3 bg-body-tertiary rounded border mb-3 small">
+            <div class="fw-bold text-body mb-1" id="gestTitulo"></div>
+            <div class="text-muted mb-2" id="gestDescripcion"></div>
+            <div class="d-flex flex-wrap gap-3 text-secondary">
+              <span><i class="bi bi-person me-1"></i><strong id="gestUsuario"></strong></span>
+              <span><i class="bi bi-hdd-network me-1"></i><span class="ip-badge" id="gestIp"></span></span>
+              <span><i class="bi bi-clock me-1"></i><span id="gestFecha"></span></span>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label for="gestNuevoEstado" class="form-label fw-semibold">Actualizar Estado</label>
+            <select class="form-select" id="gestNuevoEstado" required>
+              <option value="Pendiente">Pendiente</option>
+              <option value="En Revisión">En Revisión</option>
+              <option value="Resuelta">Resuelta</option>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label for="gestObservacion" class="form-label fw-semibold">Acción tomada / Nota del Administrador</label>
+            <textarea class="form-control" id="gestObservacion" rows="3"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar Resolución</button>
+        </div>
+      </form>
+    </div>
+  </div>

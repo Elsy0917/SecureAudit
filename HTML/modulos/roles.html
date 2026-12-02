@@ -1,0 +1,117 @@
+<div class="container-fluid px-0 pb-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+      <div>
+        <p class="text-muted mb-0 small">Configura los perfiles de acceso y asigna privilegios granulares por módulo del sistema.</p>
+      </div>
+      <div class="d-flex gap-2">
+        <button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#modalNuevoPermiso">
+          <i class="bi bi-key me-1"></i> Nuevo Permiso
+        </button>
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalNuevoRol">
+          <i class="bi bi-plus-circle me-1"></i> Nuevo Rol
+        </button>
+      </div>
+    </div>
+
+    <div id="alertaFeedback" class="alert alert-success alert-dismissible fade d-none" role="alert">
+      <i class="bi bi-check-circle-fill me-2"></i>
+      <span id="alertaTexto">Cambios guardados correctamente y registrados en la bitácora.</span>
+      <button type="button" class="btn-close" data-action="dismiss"></button>
+    </div>
+
+    <div class="row g-4">
+      <!-- BLOQUE 1: LISTA DE ROLES -->
+      <div class="col-lg-4">
+        <div class="card card-custom shadow-sm border-0 h-100">
+          <div class="card-header bg-body-tertiary py-3 d-flex justify-content-between align-items-center">
+            <span class="fw-bold text-body"><i class="bi bi-people-fill me-2 text-primary"></i>Roles del Sistema</span>
+            <span class="badge bg-secondary" id="contadorRoles">3</span>
+          </div>
+          <div class="list-group list-group-flush" id="listaRoles"></div>
+        </div>
+      </div>
+
+      <!-- BLOQUE 2: MATRIZ DE PERMISOS -->
+      <div class="col-lg-8">
+        <div class="card card-custom shadow-sm border-0">
+          <div class="card-header bg-body-tertiary py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+              <span class="text-muted small d-block">Configurando permisos para:</span>
+              <h5 class="mb-0 fw-bold text-primary" id="tituloRolSeleccionado">Administrador</h5>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+              <button class="btn btn-sm btn-outline-secondary" id="btnSeleccionarTodos">Marcar / Desmarcar todos</button>
+              <button class="btn btn-success btn-sm px-3 fw-semibold" id="btnGuardarPermisos">
+                <i class="bi bi-save me-1"></i> Guardar Cambios
+              </button>
+            </div>
+          </div>
+          <div class="card-body">
+            <p class="text-muted small mb-3" id="descripcionRolSeleccionado"></p>
+            <div id="contenedorPermisos" class="d-flex flex-column gap-3"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL NUEVO ROL -->
+  <div class="modal fade" id="modalNuevoRol" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+      <form class="modal-content" id="formNuevoRol">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold"><i class="bi bi-person-badge me-2 text-primary"></i>Crear Nuevo Rol</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label for="inputNombreRol" class="form-label fw-semibold">Nombre del Rol <span class="text-danger">*</span></label>
+            <input type="text" class="form-control" id="inputNombreRol" placeholder="Ej. Analista de Seguridad" maxlength="50" required>
+          </div>
+          <div class="mb-3">
+            <label for="inputDescripcionRol" class="form-label fw-semibold">Descripción de funciones</label>
+            <textarea class="form-control" id="inputDescripcionRol" rows="3"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar Rol</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL NUEVO PERMISO -->
+  <div class="modal fade" id="modalNuevoPermiso" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+      <form class="modal-content" id="formNuevoPermiso">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold"><i class="bi bi-key-fill me-2 text-primary"></i>Registrar Nuevo Permiso</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label for="inputModuloPermiso" class="form-label fw-semibold">Módulo <span class="text-danger">*</span></label>
+            <select class="form-select" id="inputModuloPermiso" required>
+              <option value="Usuarios">Usuarios</option>
+              <option value="Auditoría">Auditoría</option>
+              <option value="Alertas">Alertas</option>
+              <option value="Reportes">Reportes</option>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label for="inputNombrePermiso" class="form-label fw-semibold">Nombre clave <span class="text-danger">*</span></label>
+            <input type="text" class="form-control text-uppercase" id="inputNombrePermiso" placeholder="EJ. EXPORTAR_BITACORA" maxlength="100" required>
+          </div>
+          <div class="mb-3">
+            <label for="inputDescripcionPermiso" class="form-label fw-semibold">Detalle del alcance</label>
+            <textarea class="form-control" id="inputDescripcionPermiso" rows="2"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Registrar Permiso</button>
+        </div>
+      </form>
+    </div>
+  </div>
