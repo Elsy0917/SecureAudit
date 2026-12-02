@@ -12,15 +12,15 @@
 
   <nav class="navbar navbar-expand-lg navbar-dark navbar-sa shadow-sm mb-4 no-print">
     <div class="container-fluid px-4">
-      <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="#">
+      <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="index.html">
         <i class="bi bi-shield-lock-fill text-primary"></i>
         <span>SecureAudit</span>
       </a>
       <div class="navbar-nav flex-row gap-3">
-        <a class="nav-link" href="roles_permisos.html">Roles y Permisos</a>
-        <a class="nav-link" href="bitacora_auditoria.html">Bitácora</a>
-        <a class="nav-link" href="alertas_seguridad.html">Alertas</a>
-        <a class="nav-link active" href="reportes_auditoria.html">Reportes</a>
+        <a class="nav-link" href="roles_Permisos.html">Roles y Permisos</a>
+        <a class="nav-link" href="bit%C3%A1cora_Auditor%C3%ADa.html">Bitácora</a>
+        <a class="nav-link" href="alertas_Seguridad.html">Alertas</a>
+        <a class="nav-link active" aria-current="page" href="reportes_auditoria.html">Reportes</a>
       </div>
     </div>
   </nav>
@@ -185,20 +185,17 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="api.js"></script>
   <script>
-    const actividadesBitacora = [
-      { id_actividad: 108, usuario: 'egarcia', tipo_accion: 'UPDATE', descripcion: 'Actualizó matriz de permisos RBAC para Supervisor/Auditor.', direccion_ip: '192.168.1.14', fecha_hora: '2026-11-17 15:42:10' },
-      { id_actividad: 107, usuario: 'fbido', tipo_accion: 'LOGIN', descripcion: 'Inicio de sesión exitoso en el panel de auditoría.', direccion_ip: '192.168.1.22', fecha_hora: '2026-11-17 15:30:05' },
-      { id_actividad: 106, usuario: 'jperez', tipo_accion: 'LOGIN_FAILED', descripcion: 'Intento fallido de autenticación (intento 3/3).', direccion_ip: '192.168.1.45', fecha_hora: '2026-11-17 14:58:41' },
-      { id_actividad: 105, usuario: 'dmarte', tipo_accion: 'INSERT', descripcion: 'Creó nuevo usuario estándar "jperez" con estado Activo.', direccion_ip: '192.168.1.18', fecha_hora: '2026-11-17 14:15:20' },
-      { id_actividad: 104, usuario: 'egarcia', tipo_accion: 'DELETE', descripcion: 'Eliminó permiso obsoleto del módulo Auditoría.', direccion_ip: '192.168.1.14', fecha_hora: '2026-11-16 17:10:00' }
-    ];
+    let actividadesBitacora = [];
+    let reportesConsolidados = [];
 
-    let reportesConsolidados = [
-      { id_reporte: 12, nombre_reporte: 'Auditoría Semanal de Accesos', tipo_reporte: 'Seguridad', fecha_generacion: '2026-11-17 16:00:00', actividades_ids: [107, 106], observaciones: 'Se documenta acceso del auditor y bloqueo preventivo tras intentos fallidos desde la IP 192.168.1.45.' },
-      { id_reporte: 11, nombre_reporte: 'Control de Cambios RBAC y Usuarios', tipo_reporte: 'Actividad', fecha_generacion: '2026-11-17 15:50:00', actividades_ids: [108, 105, 104], observaciones: 'Todas las modificaciones fueron ejecutadas por perfiles Administradores autorizados.' },
-      { id_reporte: 10, nombre_reporte: 'Consolidado de Incidentes Críticos', tipo_reporte: 'Alertas', fecha_generacion: '2026-11-16 18:00:00', actividades_ids: [106], observaciones: 'Revisión de intentos de autenticación fallidos.' }
-    ];
+    async function cargarReportes() {
+      const datos = await api('reports');
+      ({ reportes: reportesConsolidados, actividades: actividadesBitacora } = datos);
+      renderizarTablaReportes();
+      renderizarActividadesSeleccionables();
+    }
 
     let reporteActualVista = null;
 
@@ -235,7 +232,7 @@
           const tr = document.createElement('tr');
           tr.innerHTML = `
             <td class="ps-4 fw-semibold text-muted">#${rep.id_reporte}</td>
-            <td class="fw-bold text-dark">${rep.nombre_reporte}</td>
+            <td class="fw-bold text-dark">${escapeHtml(rep.nombre_reporte)}</td>
             <td>${badgeTipoReporte(rep.tipo_reporte)}</td>
             <td>${rep.fecha_generacion}</td>
             <td class="text-center"><span class="badge rounded-pill bg-light text-dark border">${rep.actividades_ids.length} registros</span></td>
@@ -258,7 +255,7 @@
           <input class="form-check-input check-actividad" type="checkbox" value="${act.id_actividad}" id="actCheck_${act.id_actividad}">
           <label class="form-check-label small w-100" for="actCheck_${act.id_actividad}">
             <div class="d-flex justify-content-between">
-              <span><strong>#${act.id_actividad}</strong> [${act.tipo_accion}] - <strong>${act.usuario}</strong>: ${act.descripcion}</span>
+              <span><strong>#${act.id_actividad}</strong> [${escapeHtml(act.tipo_accion)}] - <strong>${escapeHtml(act.usuario)}</strong>: ${escapeHtml(act.descripcion)}</span>
               <span class="text-muted ms-2 text-nowrap">${act.fecha_hora}</span>
             </div>
           </label>
@@ -272,28 +269,21 @@
       });
     }
 
-    document.getElementById('formNuevoReporte').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const seleccionados = Array.from(document.querySelectorAll('.check-actividad:checked')).map(c => parseInt(c.value));
-      if (seleccionados.length === 0) return alert('Selecciona al menos un registro de actividad.');
-
-      const nombre = document.getElementById('inputNombreReporte').value.trim();
-      const nuevoId = reportesConsolidados.length ? Math.max(...reportesConsolidados.map(r => r.id_reporte)) + 1 : 1;
-      const ahora = new Date().toISOString().slice(0, 19).replace('T', ' ');
-
-      reportesConsolidados.unshift({
-        id_reporte: nuevoId, nombre_reporte: nombre,
-        tipo_reporte: document.getElementById('inputTipoReporte').value,
-        fecha_generacion: ahora, actividades_ids: seleccionados,
-        observaciones: document.getElementById('inputObservaciones').value.trim() || 'Sin observaciones adicionales.'
-      });
-
+    document.getElementById('formNuevoReporte').addEventListener('submit', request(async (e) => {
+      const ids = Array.from(document.querySelectorAll('.check-actividad:checked'), c => Number(c.value));
+      const nombre = document.getElementById('inputNombreReporte').value;
+      const tipo = document.getElementById('inputTipoReporte').value;
+      const observaciones = document.getElementById('inputObservaciones').value;
+      await api('report', { nombre, tipo, observaciones, ids });
       bootstrap.Modal.getInstance(document.getElementById('modalNuevoReporte')).hide();
       e.target.reset();
       document.getElementById('contadorSeleccionadas').textContent = '0 seleccionadas';
-      renderizarTablaReportes();
-      mostrarAlerta(`Reporte "${nombre}" generado correctamente.`);
-    });
+      document.getElementById('filtroTipoReporte').value = '';
+      document.getElementById('filtroFechaReporte').value = '';
+      document.getElementById('filtroBuscarReporte').value = '';
+      await cargarReportes();
+      mostrarAlerta('Reporte generado correctamente.');
+    }));
 
     function verReporte(idReporte) {
       const rep = reportesConsolidados.find(r => r.id_reporte === idReporte);
@@ -310,7 +300,7 @@
       tbody.innerHTML = '';
       rep.actividades_ids.forEach(idAct => {
         const act = actividadesBitacora.find(a => a.id_actividad === idAct);
-        if (act) tbody.innerHTML += `<tr><td>#${act.id_actividad}</td><td>${act.fecha_hora}</td><td>${act.usuario}</td><td><strong>${act.tipo_accion}</strong></td><td>${act.descripcion}</td><td><code>${act.direccion_ip}</code></td></tr>`;
+        if (act) tbody.innerHTML += `<tr><td>#${act.id_actividad}</td><td>${act.fecha_hora}</td><td>${escapeHtml(act.usuario)}</td><td><strong>${escapeHtml(act.tipo_accion)}</strong></td><td>${escapeHtml(act.descripcion)}</td><td><code>${escapeHtml(act.direccion_ip)}</code></td></tr>`;
       });
       new bootstrap.Modal(document.getElementById('modalVerReporte')).show();
     }
@@ -320,15 +310,10 @@
       const encabezados = ['id_reporte', 'nombre_reporte', 'tipo_reporte', 'id_actividad', 'fecha_hora', 'usuario', 'tipo_accion', 'descripcion', 'direccion_ip'];
       const filas = reporteActualVista.actividades_ids.map(idAct => {
         const act = actividadesBitacora.find(a => a.id_actividad === idAct);
-        return [reporteActualVista.id_reporte, `"${reporteActualVista.nombre_reporte}"`, reporteActualVista.tipo_reporte, act.id_actividad, `"${act.fecha_hora}"`, act.usuario, act.tipo_accion, `"${act.descripcion}"`, act.direccion_ip].join(',');
+        return [reporteActualVista.id_reporte, reporteActualVista.nombre_reporte, reporteActualVista.tipo_reporte,
+          act.id_actividad, act.fecha_hora, act.usuario, act.tipo_accion, act.descripcion, act.direccion_ip];
       });
-      const csv = 'data:text/csv;charset=utf-8,' + [encabezados.join(','), ...filas].join('\n');
-      const link = document.createElement('a');
-      link.setAttribute('href', encodeURI(csv));
-      link.setAttribute('download', `reporte_${reporteActualVista.id_reporte}_secureaudit.csv`);
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
+      downloadCsv('reporte_' + reporteActualVista.id_reporte + '_secureaudit.csv', [encabezados, ...filas]);
     });
 
     function mostrarAlerta(msg) {
@@ -346,8 +331,11 @@
 
     ['filtroTipoReporte', 'filtroFechaReporte'].forEach(id => document.getElementById(id).addEventListener('change', renderizarTablaReportes));
     document.getElementById('filtroBuscarReporte').addEventListener('input', renderizarTablaReportes);
-    renderizarTablaReportes();
-    renderizarActividadesSeleccionables();
+    request(async () => {
+      await session();
+      document.querySelector('[data-bs-target="#modalNuevoReporte"]').hidden = !can('CREAR_REPORTES');
+      await cargarReportes();
+    })();
   </script>
 </body>
 </html>
