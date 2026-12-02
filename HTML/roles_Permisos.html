@@ -13,14 +13,14 @@
   <!-- Barra de Navegación con enlaces a las 4 pantallas -->
   <nav class="navbar navbar-expand-lg navbar-dark navbar-sa shadow-sm mb-4">
     <div class="container-fluid px-4">
-      <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="#">
+      <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="index.html">
         <i class="bi bi-shield-lock-fill text-primary"></i>
         <span>SecureAudit</span>
       </a>
       <div class="navbar-nav flex-row gap-3">
-        <a class="nav-link active" href="roles_permisos.html">Roles y Permisos</a>
-        <a class="nav-link" href="bitacora_auditoria.html">Bitácora</a>
-        <a class="nav-link" href="alertas_seguridad.html">Alertas</a>
+        <a class="nav-link active" aria-current="page" href="roles_Permisos.html">Roles y Permisos</a>
+        <a class="nav-link" href="bit%C3%A1cora_Auditor%C3%ADa.html">Bitácora</a>
+        <a class="nav-link" href="alertas_Seguridad.html">Alertas</a>
         <a class="nav-link" href="reportes_auditoria.html">Reportes</a>
       </div>
     </div>
@@ -146,25 +146,18 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="api.js"></script>
   <script>
-    let roles = [
-      { id_rol: 1, nombre_rol: 'Administrador', descripcion: 'Control total sobre usuarios, roles, bitácora y configuración del sistema.' },
-      { id_rol: 2, nombre_rol: 'Supervisor/Auditor', descripcion: 'Acceso de supervisión, consulta de bitácora, revisión de alertas y reportes.' },
-      { id_rol: 3, nombre_rol: 'Usuario Estándar', descripcion: 'Acceso operativo básico con permisos restringidos a sus módulos asignados.' }
-    ];
+    let roles = [];
+    let permisos = [];
+    let rolPermisos = {};
+    let rolActivoId;
 
-    let permisos = [
-      { id_permiso: 1, nombre_permiso: 'CREAR_USUARIO', modulo: 'Usuarios', descripcion: 'Permite registrar nuevas cuentas de usuario en el sistema.' },
-      { id_permiso: 2, nombre_permiso: 'EDITAR_USUARIO', modulo: 'Usuarios', descripcion: 'Permite modificar datos y cambiar estado (Activo/Bloqueado).' },
-      { id_permiso: 3, nombre_permiso: 'GESTIONAR_ROLES', modulo: 'Usuarios', descripcion: 'Permite crear roles y asignar matriz de permisos RBAC.' },
-      { id_permiso: 4, nombre_permiso: 'VER_BITACORA', modulo: 'Auditoría', descripcion: 'Permite consultar y filtrar el historial de actividades e IPs.' },
-      { id_permiso: 5, nombre_permiso: 'VER_ALERTAS', modulo: 'Alertas', descripcion: 'Permite visualizar incidentes de seguridad y anomalías detectadas.' },
-      { id_permiso: 6, nombre_permiso: 'GESTIONAR_ALERTAS', modulo: 'Alertas', descripcion: 'Permite marcar alertas como revisadas o resueltas.' },
-      { id_permiso: 7, nombre_permiso: 'GENERAR_REPORTES', modulo: 'Reportes', descripcion: 'Permite consolidar y exportar reportes de seguridad y actividad.' }
-    ];
-
-    let rolPermisos = { 1: [1, 2, 3, 4, 5, 6, 7], 2: [4, 5, 6, 7], 3: [] };
-    let rolActivoId = 1;
+    async function cargarRoles(id = rolActivoId) {
+      const datos = await api('roles');
+      ({ roles, permisos, matriz: rolPermisos } = datos);
+      seleccionarRol(id ?? roles[0].id_rol);
+    }
 
     function renderizarRoles() {
       const lista = document.getElementById('listaRoles');
@@ -176,10 +169,10 @@
         item.className = `list-group-item role-item p-3 ${rol.id_rol === rolActivoId ? 'active' : ''}`;
         item.innerHTML = `
           <div class="d-flex justify-content-between align-items-center">
-            <h6 class="mb-1 fw-bold">${rol.nombre_rol}</h6>
+            <h6 class="mb-1 fw-bold">${escapeHtml(rol.nombre_rol)}</h6>
             <span class="badge rounded-pill ${rol.id_rol === rolActivoId ? 'bg-primary' : 'bg-light text-dark border'}">${cantPermisos} permisos</span>
           </div>
-          <p class="mb-0 small text-muted">${rol.descripcion || 'Sin descripción'}</p>
+          <p class="mb-0 small text-muted">${escapeHtml(rol.descripcion || 'Sin descripción')}</p>
         `;
         item.addEventListener('click', () => seleccionarRol(rol.id_rol));
         lista.appendChild(item);
@@ -211,8 +204,8 @@
           rowsHTML += `
             <div class="d-flex justify-content-between align-items-center p-3 border-bottom">
               <div class="pe-3">
-                <div class="d-flex align-items-center gap-2 mb-1"><span class="badge-code">${perm.nombre_permiso}</span></div>
-                <div class="small text-muted">${perm.descripcion || ''}</div>
+                <div class="d-flex align-items-center gap-2 mb-1"><span class="badge-code">${escapeHtml(perm.nombre_permiso)}</span></div>
+                <div class="small text-muted">${escapeHtml(perm.descripcion)}</div>
               </div>
               <div class="form-check form-switch m-0">
                 <input class="form-check-input switch-permiso" type="checkbox" role="switch" data-id="${perm.id_permiso}" ${checked}>
@@ -220,18 +213,18 @@
             </div>
           `;
         });
-        card.innerHTML = `<div class="module-header px-3 py-2 d-flex align-items-center gap-2"><i class="bi bi-folder2-open text-primary"></i><span>Módulo: ${modulo}</span></div><div class="bg-white">${rowsHTML}</div>`;
+        card.innerHTML = `<div class="module-header px-3 py-2 d-flex align-items-center gap-2"><i class="bi bi-folder2-open text-primary"></i><span>Módulo: ${escapeHtml(modulo)}</span></div><div class="bg-white">${rowsHTML}</div>`;
         contenedor.appendChild(card);
       });
     }
 
-    document.getElementById('btnGuardarPermisos').addEventListener('click', () => {
-      const checks = document.querySelectorAll('.switch-permiso:checked');
-      rolPermisos[rolActivoId] = Array.from(checks).map(c => parseInt(c.dataset.id));
-      renderizarRoles();
-      const rol = roles.find(r => r.id_rol === rolActivoId);
-      mostrarAlerta(`Permisos actualizados para el rol "${rol.nombre_rol}". Acción registrada en la bitácora.`);
-    });
+    document.getElementById('btnGuardarPermisos').addEventListener('click', request(async () => {
+      const id = rolActivoId;
+      const ids = Array.from(document.querySelectorAll('.switch-permiso:checked'), c => Number(c.dataset.id));
+      await api('matrix', { id, ids });
+      await cargarRoles();
+      mostrarAlerta('Permisos actualizados. Acción registrada en la bitácora.');
+    }));
 
     document.getElementById('btnSeleccionarTodos').addEventListener('click', () => {
       const switches = document.querySelectorAll('.switch-permiso');
@@ -239,31 +232,26 @@
       switches.forEach(s => s.checked = !todosMarcados);
     });
 
-    document.getElementById('formNuevoRol').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const nombre = document.getElementById('inputNombreRol').value.trim();
-      const desc = document.getElementById('inputDescripcionRol').value.trim();
-      const nuevoId = roles.length ? Math.max(...roles.map(r => r.id_rol)) + 1 : 1;
-      roles.push({ id_rol: nuevoId, nombre_rol: nombre, descripcion: desc });
-      rolPermisos[nuevoId] = [];
+    document.getElementById('formNuevoRol').addEventListener('submit', request(async (e) => {
+      const nombre = document.getElementById('inputNombreRol').value;
+      const descripcion = document.getElementById('inputDescripcionRol').value;
+      const { id } = await api('role', { nombre, descripcion });
       bootstrap.Modal.getInstance(document.getElementById('modalNuevoRol')).hide();
       e.target.reset();
-      seleccionarRol(nuevoId);
-      mostrarAlerta(`Rol "${nombre}" creado correctamente.`);
-    });
+      await cargarRoles(id);
+      mostrarAlerta('Rol creado correctamente.');
+    }));
 
-    document.getElementById('formNuevoPermiso').addEventListener('submit', (e) => {
-      e.preventDefault();
+    document.getElementById('formNuevoPermiso').addEventListener('submit', request(async (e) => {
       const modulo = document.getElementById('inputModuloPermiso').value;
       const nombre = document.getElementById('inputNombrePermiso').value.trim().toUpperCase().replace(/\s+/g, '_');
-      const desc = document.getElementById('inputDescripcionPermiso').value.trim();
-      const nuevoId = permisos.length ? Math.max(...permisos.map(p => p.id_permiso)) + 1 : 1;
-      permisos.push({ id_permiso: nuevoId, nombre_permiso: nombre, modulo: modulo, descripcion: desc });
+      const descripcion = document.getElementById('inputDescripcionPermiso').value;
+      await api('permission', { modulo, nombre, descripcion });
       bootstrap.Modal.getInstance(document.getElementById('modalNuevoPermiso')).hide();
       e.target.reset();
-      renderizarMatrizPermisos();
-      mostrarAlerta(`Permiso "${nombre}" agregado al módulo ${modulo}.`);
-    });
+      await cargarRoles();
+      mostrarAlerta('Permiso agregado correctamente.');
+    }));
 
     function mostrarAlerta(mensaje) {
       const alerta = document.getElementById('alertaFeedback');
@@ -278,7 +266,11 @@
       alerta.classList.add('d-none');
     }
 
-    seleccionarRol(1);
+    request(async () => {
+      await session();
+      document.getElementById('btnGuardarPermisos').hidden = !currentSession.administrador;
+      await cargarRoles();
+    })();
   </script>
 </body>
 </html>

@@ -12,14 +12,14 @@
 
   <nav class="navbar navbar-expand-lg navbar-dark navbar-sa shadow-sm mb-4">
     <div class="container-fluid px-4">
-      <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="#">
+      <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="index.html">
         <i class="bi bi-shield-lock-fill text-primary"></i>
         <span>SecureAudit</span>
       </a>
       <div class="navbar-nav flex-row gap-3">
-        <a class="nav-link" href="roles_permisos.html">Roles y Permisos</a>
-        <a class="nav-link" href="bitacora_auditoria.html">Bitácora</a>
-        <a class="nav-link active" href="alertas_seguridad.html">Alertas</a>
+        <a class="nav-link" href="roles_Permisos.html">Roles y Permisos</a>
+        <a class="nav-link" href="bit%C3%A1cora_Auditor%C3%ADa.html">Bitácora</a>
+        <a class="nav-link active" aria-current="page" href="alertas_Seguridad.html">Alertas</a>
         <a class="nav-link" href="reportes_auditoria.html">Reportes</a>
       </div>
     </div>
@@ -164,13 +164,14 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="api.js"></script>
   <script>
-    let alertasSeguridad = [
-      { id_alerta: 405, tipo_regla: 'Intentos Fallidos de Login', severidad: 'Alta', usuario: 'jperez (Juan Pérez)', direccion_ip: '192.168.1.45', fecha_hora: '2026-11-17 14:58:41', descripcion: 'Se detectaron 3 intentos fallidos consecutivos de inicio de sesión en menos de 2 minutos.', estado: 'Pendiente', observacion: '' },
-      { id_alerta: 404, tipo_regla: 'Acceso No Autorizado a Ruta', severidad: 'Alta', usuario: 'jperez (Juan Pérez)', direccion_ip: '192.168.1.45', fecha_hora: '2026-11-17 13:20:15', descripcion: 'Usuario con rol "Usuario Estándar" intentó acceder directamente a la ruta restringida /admin/gestion_usuarios.php.', estado: 'Pendiente', observacion: '' },
-      { id_alerta: 403, tipo_regla: 'Modificación Crítica de Permisos', severidad: 'Media', usuario: 'egarcia (Elsy García)', direccion_ip: '192.168.1.14', fecha_hora: '2026-11-17 11:05:00', descripcion: 'Se habilitaron nuevos permisos de exportación en el perfil Supervisor/Auditor.', estado: 'En Revisión', observacion: 'Cambio autorizado durante pruebas de auditoría.' },
-      { id_alerta: 402, tipo_regla: 'Intentos Fallidos de Login', severidad: 'Baja', usuario: 'desconocido (admin_test)', direccion_ip: '192.168.1.88', fecha_hora: '2026-11-16 18:40:10', descripcion: 'Intento de acceso con nombre de usuario inexistente en la base de datos.', estado: 'Resuelta', observacion: 'Falsa alarma: prueba de validación realizada en entorno local.' }
-    ];
+    let alertasSeguridad = [];
+
+    async function cargarAlertas() {
+      alertasSeguridad = await api('alerts');
+      renderizarAlertas();
+    }
 
     function badgeSeveridad(sev) {
       if (sev === 'Alta') return '<span class="badge bg-danger"><i class="bi bi-exclamation-octagon me-1"></i>Severidad Alta</span>';
@@ -216,23 +217,23 @@
                 <div class="d-flex flex-wrap align-items-center gap-2">
                   <span class="fw-bold text-muted">#${alerta.id_alerta}</span>
                   ${badgeSeveridad(alerta.severidad)}
-                  <h6 class="mb-0 fw-bold text-dark">${alerta.tipo_regla}</h6>
+                  <h6 class="mb-0 fw-bold text-dark">${escapeHtml(alerta.tipo_regla)}</h6>
                 </div>
                 <div class="d-flex align-items-center gap-2">
                   ${badgeEstado(alerta.estado)}
                   <small class="text-muted"><i class="bi bi-clock me-1"></i>${alerta.fecha_hora}</small>
                 </div>
               </div>
-              <p class="mb-2 text-secondary small">${alerta.descripcion}</p>
-              ${alerta.observacion ? `<div class="alert alert-light border py-1 px-2 mb-2 small"><strong>Nota:</strong> ${alerta.observacion}</div>` : ''}
+              <p class="mb-2 text-secondary small">${escapeHtml(alerta.descripcion)}</p>
+              ${alerta.observacion ? `<div class="alert alert-light border py-1 px-2 mb-2 small"><strong>Nota:</strong> ${escapeHtml(alerta.observacion)}</div>` : ''}
               <div class="d-flex flex-wrap justify-content-between align-items-center pt-2 border-top gap-2">
                 <div class="d-flex flex-wrap align-items-center gap-3 small">
-                  <span><i class="bi bi-person-fill text-primary me-1"></i><strong>Usuario:</strong> ${alerta.usuario}</span>
-                  <span><i class="bi bi-hdd-network text-primary me-1"></i><strong>IP:</strong> <span class="ip-badge">${alerta.direccion_ip}</span></span>
+                  <span><i class="bi bi-person-fill text-primary me-1"></i><strong>Usuario:</strong> ${escapeHtml(alerta.usuario)}</span>
+                  <span><i class="bi bi-hdd-network text-primary me-1"></i><strong>IP:</strong> <span class="ip-badge">${escapeHtml(alerta.direccion_ip)}</span></span>
                 </div>
                 <div class="d-flex gap-2">
-                  ${alerta.estado !== 'Resuelta' ? `<button class="btn btn-sm btn-outline-success" onclick="resolverRapido(${alerta.id_alerta})"><i class="bi bi-check-lg me-1"></i>Resolver Rápido</button>` : ''}
-                  <button class="btn btn-sm btn-primary" onclick="abrirGestion(${alerta.id_alerta})"><i class="bi bi-sliders me-1"></i>Gestionar</button>
+                  ${can('GESTIONAR_ALERTAS') && alerta.estado !== 'Resuelta' ? `<button class="btn btn-sm btn-outline-success" onclick="resolverRapido(${alerta.id_alerta})"><i class="bi bi-check-lg me-1"></i>Resolver Rápido</button>` : ''}
+                  <button class="btn btn-sm btn-primary" ${can('GESTIONAR_ALERTAS') ? '' : 'hidden'} onclick="abrirGestion(${alerta.id_alerta})"><i class="bi bi-sliders me-1"></i>Gestionar</button>
                 </div>
               </div>
             </div>
@@ -262,48 +263,36 @@
       new bootstrap.Modal(document.getElementById('modalGestionarAlerta')).show();
     }
 
-    document.getElementById('formGestionarAlerta').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const id = parseInt(document.getElementById('gestIdHidden').value);
-      const alerta = alertasSeguridad.find(a => a.id_alerta === id);
-      if (alerta) {
-        alerta.estado = document.getElementById('gestNuevoEstado').value;
-        alerta.observacion = document.getElementById('gestObservacion').value.trim();
-      }
+    document.getElementById('formGestionarAlerta').addEventListener('submit', request(async () => {
+      const id = Number(document.getElementById('gestIdHidden').value);
+      const estado = document.getElementById('gestNuevoEstado').value;
+      const observacion = document.getElementById('gestObservacion').value;
+      await api('alert', { id, estado, observacion });
       bootstrap.Modal.getInstance(document.getElementById('modalGestionarAlerta')).hide();
-      renderizarAlertas();
-      mostrarAlerta(`Alerta #${id} actualizada.`);
-    });
+      await cargarAlertas();
+      mostrarAlerta('Alerta actualizada.');
+    }));
 
-    function resolverRapido(idAlerta) {
-      const alerta = alertasSeguridad.find(a => a.id_alerta === idAlerta);
-      if (alerta) {
-        alerta.estado = 'Resuelta';
-        if (!alerta.observacion) alerta.observacion = 'Incidente revisado y cerrado desde el panel.';
-      }
-      renderizarAlertas();
-      mostrarAlerta(`Alerta #${idAlerta} marcada como Resuelta.`);
-    }
+    const resolverRapido = id => request(async () => {
+      const alerta = alertasSeguridad.find(item => item.id_alerta === id);
+      await api('alert', { id, estado: 'Resuelta', observacion: alerta.observacion || 'Incidente revisado y cerrado desde el panel.' });
+      await cargarAlertas();
+      mostrarAlerta('Alerta resuelta.');
+    })();
 
-    document.getElementById('btnMarcarTodasRevisadas').addEventListener('click', () => {
-      alertasSeguridad.forEach(a => { if (a.estado === 'Pendiente') a.estado = 'En Revisión'; });
-      renderizarAlertas();
-      mostrarAlerta('Todas las alertas pendientes pasaron a "En Revisión".');
-    });
+    document.getElementById('btnMarcarTodasRevisadas').addEventListener('click', request(async () => {
+      await api('review-alerts', {});
+      document.getElementById('filtroEstado').value = 'En Revisión';
+      await cargarAlertas();
+      mostrarAlerta('Las alertas pendientes pasaron a revisión.');
+    }));
 
-    document.getElementById('btnSimularAlerta').addEventListener('click', () => {
-      const nuevoId = Math.max(...alertasSeguridad.map(a => a.id_alerta)) + 1;
-      const ahora = new Date().toISOString().slice(0, 19).replace('T', ' ');
-      alertasSeguridad.unshift({
-        id_alerta: nuevoId, tipo_regla: 'Acceso No Autorizado a Ruta', severidad: 'Alta',
-        usuario: 'jperez (Juan Pérez)', direccion_ip: '192.168.1.45', fecha_hora: ahora,
-        descripcion: 'Intento de acceso denegado al módulo /admin/roles_permisos.php sin privilegios RBAC.',
-        estado: 'Pendiente', observacion: ''
-      });
-      document.getElementById('filtroEstado').value = '';
-      renderizarAlertas();
-      mostrarAlerta(`Nueva alerta crítica #${nuevoId} detectada.`);
-    });
+    document.getElementById('btnSimularAlerta').addEventListener('click', request(async () => {
+      await api('simulate-alert', {});
+      document.getElementById('filtroEstado').value = 'Pendiente';
+      await cargarAlertas();
+      mostrarAlerta('Alerta de prueba generada.');
+    }));
 
     function mostrarAlerta(msg) {
       const el = document.getElementById('alertaFeedback');
@@ -320,7 +309,13 @@
 
     ['filtroEstado', 'filtroSeveridad', 'filtroTipoRegla'].forEach(id => document.getElementById(id).addEventListener('change', renderizarAlertas));
     document.getElementById('filtroTexto').addEventListener('input', renderizarAlertas);
-    renderizarAlertas();
+    request(async () => {
+      await session();
+      for (const id of ['btnMarcarTodasRevisadas', 'btnSimularAlerta']) {
+        document.getElementById(id).hidden = !can('GESTIONAR_ALERTAS');
+      }
+      await cargarAlertas();
+    })();
   </script>
 </body>
 </html>

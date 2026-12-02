@@ -12,14 +12,14 @@
 
   <nav class="navbar navbar-expand-lg navbar-dark navbar-sa shadow-sm mb-4">
     <div class="container-fluid px-4">
-      <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="#">
+      <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="index.html">
         <i class="bi bi-shield-lock-fill text-primary"></i>
         <span>SecureAudit</span>
       </a>
       <div class="navbar-nav flex-row gap-3">
-        <a class="nav-link" href="roles_permisos.html">Roles y Permisos</a>
-        <a class="nav-link active" href="bitacora_auditoria.html">Bitácora</a>
-        <a class="nav-link" href="alertas_seguridad.html">Alertas</a>
+        <a class="nav-link" href="roles_Permisos.html">Roles y Permisos</a>
+        <a class="nav-link active" aria-current="page" href="bit%C3%A1cora_Auditor%C3%ADa.html">Bitácora</a>
+        <a class="nav-link" href="alertas_Seguridad.html">Alertas</a>
         <a class="nav-link" href="reportes_auditoria.html">Reportes</a>
       </div>
     </div>
@@ -78,10 +78,6 @@
             <label for="filtroUsuario" class="form-label small fw-semibold">Usuario</label>
             <select class="form-select form-select-sm" id="filtroUsuario">
               <option value="">Todos los usuarios</option>
-              <option value="egarcia">egarcia (Elsy García)</option>
-              <option value="dmarte">dmarte (Doremmy Marte)</option>
-              <option value="fbido">fbido (Félix Bido - Auditor)</option>
-              <option value="jperez">jperez (Juan Pérez)</option>
             </select>
           </div>
           <div class="col-md-2">
@@ -167,18 +163,10 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="api.js"></script>
   <script>
-    const registrosActividad = [
-      { id_actividad: 108, id_usuario: 1, usuario: 'egarcia', nombre: 'Elsy García', tipo_accion: 'UPDATE', descripcion: 'Actualizó matriz de permisos RBAC para el rol Supervisor/Auditor.', direccion_ip: '192.168.1.14', fecha_hora: '2026-11-17 15:42:10' },
-      { id_actividad: 107, id_usuario: 3, usuario: 'fbido', nombre: 'Félix Bido', tipo_accion: 'LOGIN', descripcion: 'Inicio de sesión exitoso en el panel de auditoría.', direccion_ip: '192.168.1.22', fecha_hora: '2026-11-17 15:30:05' },
-      { id_actividad: 106, id_usuario: 4, usuario: 'jperez', nombre: 'Juan Pérez', tipo_accion: 'LOGIN_FAILED', descripcion: 'Intento fallido de autenticación (contraseña incorrecta - intento 3/3).', direccion_ip: '192.168.1.45', fecha_hora: '2026-11-17 14:58:41' },
-      { id_actividad: 105, id_usuario: 2, usuario: 'dmarte', nombre: 'Doremmy Marte', tipo_accion: 'INSERT', descripcion: 'Creó nuevo usuario estándar "jperez" con estado Activo.', direccion_ip: '192.168.1.18', fecha_hora: '2026-11-17 14:15:20' },
-      { id_actividad: 104, id_usuario: 1, usuario: 'egarcia', nombre: 'Elsy García', tipo_accion: 'DELETE', descripcion: 'Eliminó permiso obsoleto "VER_PRUEBAS" del módulo Auditoría.', direccion_ip: '192.168.1.14', fecha_hora: '2026-11-16 17:10:00' },
-      { id_actividad: 103, id_usuario: 2, usuario: 'dmarte', nombre: 'Doremmy Marte', tipo_accion: 'LOGIN', descripcion: 'Inicio de sesión exitoso como Administrador.', direccion_ip: '192.168.1.18', fecha_hora: '2026-11-16 16:05:12' },
-      { id_actividad: 102, id_usuario: 4, usuario: 'jperez', nombre: 'Juan Pérez', tipo_accion: 'UPDATE', descripcion: 'Actualizó información de perfil de usuario.', direccion_ip: '192.168.1.45', fecha_hora: '2026-11-15 11:20:33' }
-    ];
-
-    let registrosFiltrados = [...registrosActividad];
+    let registrosActividad = [];
+    let registrosFiltrados = [];
 
     function obtenerBadgeAccion(accion) {
       const estilos = {
@@ -205,10 +193,10 @@
           tr.innerHTML = `
             <td class="ps-4 fw-semibold text-muted">#${reg.id_actividad}</td>
             <td class="text-nowrap">${reg.fecha_hora}</td>
-            <td><div class="fw-semibold text-dark">${reg.usuario}</div><div class="small text-muted">${reg.nombre}</div></td>
+            <td><div class="fw-semibold text-dark">${escapeHtml(reg.usuario)}</div><div class="small text-muted">${escapeHtml(reg.nombre)}</div></td>
             <td>${obtenerBadgeAccion(reg.tipo_accion)}</td>
-            <td>${reg.descripcion}</td>
-            <td><span class="ip-badge">${reg.direccion_ip}</span></td>
+            <td>${escapeHtml(reg.descripcion)}</td>
+            <td><span class="ip-badge">${escapeHtml(reg.direccion_ip)}</span></td>
             <td class="text-center pe-4">
               <button class="btn btn-sm btn-outline-primary" onclick="verDetalle(${reg.id_actividad})"><i class="bi bi-eye"></i></button>
             </td>
@@ -255,14 +243,8 @@
 
     document.getElementById('btnExportarCSV').addEventListener('click', () => {
       const encabezados = ['id_actividad', 'fecha_hora', 'usuario', 'tipo_accion', 'descripcion', 'direccion_ip'];
-      const filas = registrosFiltrados.map(r => [r.id_actividad, `"${r.fecha_hora}"`, r.usuario, r.tipo_accion, `"${r.descripcion.replace(/"/g, '""')}"`, r.direccion_ip].join(','));
-      const csvContent = 'data:text/csv;charset=utf-8,' + [encabezados.join(','), ...filas].join('\n');
-      const link = document.createElement('a');
-      link.setAttribute('href', encodeURI(csvContent));
-      link.setAttribute('download', 'bitacora_secureaudit.csv');
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
+      const filas = registrosFiltrados.map(r => encabezados.map(campo => r[campo]));
+      downloadCsv('bitacora_secureaudit.csv', [encabezados, ...filas]);
     });
 
     ['filtroUsuario', 'filtroAccion', 'filtroFechaDesde', 'filtroFechaHasta'].forEach(id => document.getElementById(id).addEventListener('change', aplicarFiltros));
@@ -272,7 +254,14 @@
       aplicarFiltros();
     });
 
-    renderizarTabla(registrosActividad);
+    request(async () => {
+      await session();
+      registrosActividad = await api('activity');
+      const usuarios = new Set(registrosActividad.map(reg => reg.usuario));
+      const filtro = document.getElementById('filtroUsuario');
+      for (const usuario of usuarios) filtro.add(new Option(usuario, usuario));
+      aplicarFiltros();
+    })();
   </script>
 </body>
 </html>
